@@ -1,15 +1,15 @@
 package com.olimpiadas369.backend.registro.application.internal.commandservices;
 
 import com.olimpiadas369.backend.registro.application.commandservices.ClaveRespuestasCommandService;
+import com.olimpiadas369.backend.registro.domain.model.aggregates.Bloque;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.ClaveCorreccion;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.ClaveRespuestas;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.Registro;
+import com.olimpiadas369.backend.registro.domain.model.aggregates.RespuestaAlumno;
 import com.olimpiadas369.backend.registro.domain.model.commands.AplicarClaveCorreccionCommand;
 import com.olimpiadas369.backend.registro.domain.model.commands.CreateClaveRespuestasCommand;
-import com.olimpiadas369.backend.registro.domain.model.valueobjects.EstadoRegistro;
 import com.olimpiadas369.backend.registro.domain.model.valueobjects.TipoCorreccionClave;
 import com.olimpiadas369.backend.registro.domain.repositories.*;
-import com.olimpiadas369.backend.registro.domain.services.PuntajeCalculator;
 import com.olimpiadas369.backend.shared.application.result.ApplicationError;
 import com.olimpiadas369.backend.shared.application.result.Result;
 import org.springframework.stereotype.Service;
@@ -21,13 +21,16 @@ public class ClaveRespuestasCommandServiceImpl implements ClaveRespuestasCommand
     private final ClaveCorreccionRepository correcciones;
     private final RegistroRepository registros;
     private final RespuestaAlumnoRepository respuestas;
+    private final BloqueRepository bloques;
 
     public ClaveRespuestasCommandServiceImpl(ClaveRespuestasRepository claves,
                                              ClaveCorreccionRepository correcciones,
                                              RegistroRepository registros,
-                                             RespuestaAlumnoRepository respuestas) {
+                                             RespuestaAlumnoRepository respuestas,
+                                             BloqueRepository bloques) {
         this.claves = claves; this.correcciones = correcciones;
         this.registros = registros; this.respuestas = respuestas;
+        this.bloques = bloques;
     }
 
     @Override
@@ -46,21 +49,21 @@ public class ClaveRespuestasCommandServiceImpl implements ClaveRespuestasCommand
 
         try {
             ClaveCorreccion correccion = new ClaveCorreccion(c, null);
+            ClaveRespuestas cr = clave.get();
 
             if (c.tipo() == TipoCorreccionClave.ERROR_REGISTRO) {
                 // Caso A: corregir opción + recalcular fichas confirmadas
-                var cr = clave.get();
                 cr.getDetalles().stream()
                         .filter(d -> d.getNumeroPregunta().equals(c.numeroPregunta()))
                         .findFirst()
                         .ifPresent(d -> d.setOpcionCorrecta(c.opcionNueva()));
                 cr.bumpVersion();
                 claves.save(cr);
-                int recalculadas = recalcularFichas(c);
+                int recalculadas = recalcularFichas(cr, c);
                 correccion.registrarFichasRecalculadas(recalculadas);
             } else {
                 // Caso B: no toca la clave, suma +1 a todos para esa pregunta
-                int sumadas = sumarUnPuntoATodos(c);
+                int sumadas = sumarUnPuntoATodos(cr);
                 correccion.registrarFichasRecalculadas(sumadas);
             }
 
@@ -70,16 +73,48 @@ public class ClaveRespuestasCommandServiceImpl implements ClaveRespuestasCommand
         }
     }
 
-    private int recalcularFichas(AplicarClaveCorreccionCommand c) {
-        // TODO: aquí se iteran registros confirmados cuyo scope coincida con la clave;
-        // re-chequear cada RespuestaAlumno de numeroPregunta contra la opción nueva,
-        // recalcular correctas/incorrectas/puntaje y guardar.
-        return 0;
+    /**
+     * Caso A: recorre las fichas confirmadas de ese curso+nivel+grado en cualquier sede y
+     * re-evalúa la respuesta a la pregunta corregida contra la opción nueva. Las respuestas
+     * en blanco (sin opción marcada) se saltan — quedan neutrales sin importar la corrección.
+     */
+    private int recalcularFichas(ClaveRespuestas cr, AplicarClaveCorreccionCommand c) {
+        int recalculadas = 0;
+        for (Bloque bloque : bloques.findByScope(cr.getCurso(), cr.getNivel(), cr.getGrado())) {
+            for (Registro registro : registros.findConfirmadosByBloqueId(bloque.getId())) {
+                var respuesta = respuestas.findByRegistroId(registro.getId()).stream()
+                        .filter(r -> r.getNumeroPregunta().equals(c.numeroPregunta()))
+                        .findFirst();
+                if (respuesta.isEmpty() || respuesta.get().getOpcionMarcada() == null) continue;
+
+                RespuestaAlumno r = respuesta.get();
+                boolean eraCorrecta = Boolean.TRUE.equals(r.getEsCorrecta());
+                boolean esCorrectaAhora = r.getOpcionMarcada().name().equals(c.opcionNueva());
+                if (eraCorrecta == esCorrectaAhora) continue;
+
+                r.corregir(r.getOpcionMarcada(), esCorrectaAhora);
+                respuestas.save(r);
+                registro.ajustarPorCorreccionClave(eraCorrecta, esCorrectaAhora);
+                registros.save(registro);
+                recalculadas++;
+            }
+        }
+        return recalculadas;
     }
 
-    private int sumarUnPuntoATodos(AplicarClaveCorreccionCommand c) {
-        // TODO: para cada registro confirmado del scope de la clave,
-        // puntaje += VALOR_CORRECTA, incorrectas-- si corresponde.
-        return 0;
+    /**
+     * Caso B: pregunta mal planteada — no se toca la clave, se suma +1 a todas las fichas
+     * confirmadas de ese curso+nivel+grado (en cualquier sede), sin volver a calificar nada.
+     */
+    private int sumarUnPuntoATodos(ClaveRespuestas cr) {
+        int sumadas = 0;
+        for (Bloque bloque : bloques.findByScope(cr.getCurso(), cr.getNivel(), cr.getGrado())) {
+            for (Registro registro : registros.findConfirmadosByBloqueId(bloque.getId())) {
+                registro.aplicarBonificacionPreguntaAnulada(1);
+                registros.save(registro);
+                sumadas++;
+            }
+        }
+        return sumadas;
     }
 }

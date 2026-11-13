@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface BloquePersistenceRepository extends JpaRepository<BloquePersistenceEntity, Long> {
     List<BloquePersistenceEntity> findBySedeId(Long sedeId);
+    List<BloquePersistenceEntity> findByCursoAndNivelAndGrado(Curso curso, Nivel nivel, Grado grado);
     Optional<BloquePersistenceEntity> findBySedeIdAndCursoAndNivelAndGrado(Long sedeId, Curso curso, Nivel nivel, Grado grado);
     boolean existsBySedeIdAndCursoAndNivelAndGrado(Long sedeId, Curso curso, Nivel nivel, Grado grado);
 }

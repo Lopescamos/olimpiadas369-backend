@@ -11,6 +11,8 @@ import java.util.Optional;
 public interface BloqueRepository {
     Optional<Bloque> findById(Long id);
     List<Bloque> findBySedeId(Long sedeId);
+    /** Todos los bloques de ese curso+nivel+grado, en cualquier sede — scope de una clave. */
+    List<Bloque> findByScope(Curso curso, Nivel nivel, Grado grado);
     Optional<Bloque> findBySedeAndScope(Long sedeId, Curso curso, Nivel nivel, Grado grado);
     boolean existsBySedeAndScope(Long sedeId, Curso curso, Nivel nivel, Grado grado);
     Bloque save(Bloque bloque);
