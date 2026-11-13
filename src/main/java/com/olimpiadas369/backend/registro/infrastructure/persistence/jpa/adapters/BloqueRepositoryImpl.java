@@ -20,6 +20,9 @@ public class BloqueRepositoryImpl implements BloqueRepository {
     }
     @Override public Optional<Bloque> findById(Long id) { return jpa.findById(id).map(BloquePersistenceAssembler::toDomainFromPersistence); }
     @Override public List<Bloque> findBySedeId(Long sedeId) { return jpa.findBySedeId(sedeId).stream().map(BloquePersistenceAssembler::toDomainFromPersistence).toList(); }
+    @Override public List<Bloque> findByScope(Curso c, Nivel n, Grado g) {
+        return jpa.findByCursoAndNivelAndGrado(c, n, g).stream().map(BloquePersistenceAssembler::toDomainFromPersistence).toList();
+    }
     @Override public Optional<Bloque> findBySedeAndScope(Long sedeId, Curso c, Nivel n, Grado g) {
         return jpa.findBySedeIdAndCursoAndNivelAndGrado(sedeId, c, n, g).map(BloquePersistenceAssembler::toDomainFromPersistence);
     }

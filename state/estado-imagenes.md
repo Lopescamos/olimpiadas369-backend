@@ -1,8 +1,7 @@
 # Estado — Bounded Context: Imágenes
 
-**Estado global:** no iniciado. Antes de arrancar, releer `.claude/agents/<capa>.md` — este BC
-es uno de los dos con integración externa real (Firebase Storage) y requiere cuidado extra en
-el puerto/adaptador.
+**Estado global:** implementado (4 capas) en `feature/imagenes`, mergeado a `develop`
+(commit `10f4934`). Auditado 2026-11-12.
 
 ## Alcance
 
@@ -23,24 +22,41 @@ Responsabilidades:
 - Upstream: Registro Fase A (`Lote`).
 - Downstream: Visión (consume la imagen ya censurada).
 
-## Pendientes propios
+## Lo que ya existe
 
-- [ ] `domain/`: aggregate `Imagen`, value objects (coordenadas de recorte, hash de duplicado),
-  puerto `AlmacenImagenes` (Firebase Storage por detrás), puerto `CensoradorImagen` (recorte
-  físico).
-- [ ] `infrastructure/`: adaptador Firebase Admin SDK (credenciales SOLO server-side — ver
-  `CLAUDE.md`), adaptador de censura (Java 2D / librería de imágenes), JPA entity + mapper.
-- [ ] `application/`: subir lote de imágenes, generar signed URL, marcar última foto, job de
-  limpieza con política de dos-eventos.
-- [ ] `interfaces/rest/`: `/api/v1/imagenes` (subida multipart, generación de signed URL).
-- [ ] Tests, incluyendo verificación de que la imagen que sale hacia Visión está censurada.
+- `domain/`: aggregate `Imagen`; commands `UploadImagenCommand`, `ReplaceImagenCommand`;
+  evento `ImagenSubidaEvent`; servicio de dominio `CensorService`.
+- `infrastructure/`: `CoordenadaFijaCensorService` (censura), `FirebaseFileStorageService` +
+  `FirebaseAppConfig` + `FirebaseSettings`, `LocalFileStorageService` (adaptador local/dev),
+  persistencia JPA completa.
+- `application/`: `ImagenCommandService(Impl)`, `ImagenQueryService(Impl)`, ACL
+  `ImagenesContextFacadeImpl`, `ExternalRegistroService`, puerto `FileStorageService`.
+- `interfaces/rest/`: `ImagenesController`.
+
+## Pendientes propios (genuinos — verificados en el código, 2026-11-13)
+
+- [ ] **Bloqueado — calibrar `CoordenadaFijaCensorService` contra la plantilla real.** No hay
+  en el repo ninguna foto/escaneo/diseño de la ficha física con medidas reales. Sin ese
+  insumo no se puede fijar coordenadas reales de censura de DNI/celular; inventar valores
+  sin verificarlos contra la ficha real daría una falsa sensación de seguridad. Se agregó un
+  `log.warn` en el arranque del servicio para que quede visible en runtime que la censura
+  sigue sin calibrar. Ver rama `feature/calibracion-censura-ficha` — abierta para rastrear
+  este bloqueo hasta que alguien aporte el insumo (foto/escaneo de una ficha real o las
+  medidas exactas del layout).
+- [ ] No existe ningún job de limpieza/retención (política de "recién se limpian cuando han
+  pasado al menos dos eventos posteriores", ADR-009) — ningún rastro en el código.
+- [ ] Tests, incluyendo el que verifica que la imagen que sale hacia Visión está censurada —
+  ninguno existe todavía.
 
 ## Riesgos / cuidados
 
 - API key de Firebase Admin **solo** en backend. Nunca se expone a Flutter ni a Angular.
 - La imagen que llega a Visión debe estar censurada antes de salir del backend — es un
-  invariante de seguridad (datos personales de menores).
+  invariante de seguridad (datos personales de menores). **Hoy esto no está garantizado**
+  porque las coordenadas de censura son placeholder sin calibrar (ver pendiente arriba).
 
 ## Handoff para el siguiente agente
 
-Vacío — todavía no arrancó el flujo.
+BC implementado end-to-end. Antes de darlo por cerrado hace falta: (1) el insumo de la
+plantilla real para calibrar la censura — bloqueante de seguridad, rastreado en
+`feature/calibracion-censura-ficha`; (2) el job de retención de dos-eventos; (3) tests.

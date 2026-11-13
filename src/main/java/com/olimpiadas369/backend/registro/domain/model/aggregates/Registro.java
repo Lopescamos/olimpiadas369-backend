@@ -65,4 +65,27 @@ public class Registro extends AbstractDomainAggregateRoot<Registro> {
     }
 
     public boolean estaConfirmado() { return estado == EstadoRegistro.CONFIRMADO; }
+
+    /**
+     * Corrección de clave, Caso A (error de registro): una respuesta que ya tenía
+     * esCorrecta calculada cambia de estado porque la opción correcta de la pregunta
+     * cambió. Ajusta correctas/incorrectas y vuelve a calcular el puntaje.
+     */
+    public void ajustarPorCorreccionClave(boolean eraCorrecta, boolean esCorrectaAhora) {
+        short c = correctas == null ? 0 : correctas;
+        short i = incorrectas == null ? 0 : incorrectas;
+        if (eraCorrecta && !esCorrectaAhora) { c--; i++; }
+        else if (!eraCorrecta && esCorrectaAhora) { c++; i--; }
+        this.correctas = c;
+        this.incorrectas = i;
+        recalcularPuntaje();
+    }
+
+    /**
+     * Corrección de clave, Caso B (pregunta mal planteada): no se recalifica nada, se
+     * suma la bonificación directo al puntaje ya calculado.
+     */
+    public void aplicarBonificacionPreguntaAnulada(int puntos) {
+        this.puntaje = (this.puntaje == null ? 0 : this.puntaje) + puntos;
+    }
 }
