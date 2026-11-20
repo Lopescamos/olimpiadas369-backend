@@ -1,33 +1,37 @@
 # Estado — Bounded Context: Exportación
 
-**Estado global:** no iniciado.
+**Estado global:** implementado (4 capas) en `feature/exportacion`, mergeado a `develop`
+(commit `b46c62d`). Tests agregados en `feature/exportacion` (5 tests), mergeados a
+`develop`. Auditado 2026-11-20.
 
 ## Alcance
 
-**Sin tablas propias.** Lee `Registro` ya confirmado y genera el Excel con la plantilla exacta
-usando Apache POI (`poi` + `poi-ooxml` 5.4.0 — ver `CLAUDE.md`).
-
-Responsabilidades:
-
-- Exportación por sede (admin consolida su sede entera).
-- Exportación por tutor (solo lo que ese tutor trabajó).
-- Respetar la plantilla ya definida (headers, orden de columnas, formato de puntaje).
-- Reusar las clases puras de dominio de calificación — no recalcular con otro algoritmo.
+**Sin tablas propias.** Lee `Registro` ya confirmado y genera el Excel con la plantilla
+exacta usando Apache POI.
 
 ## Dependencias
 
 - Upstream: Registro Fase B (`Registro` confirmado).
 - Downstream: ninguno.
 
-## Pendientes propios
+## Lo que ya existe
 
-- [ ] `domain/`: puerto `GeneradorReporte` si hace falta abstraer el formato; tipos de dominio
-  del reporte (filas por alumno, ranking).
-- [ ] `infrastructure/`: adaptador Apache POI con la plantilla fija.
-- [ ] `application/`: consulta → construcción del modelo del reporte → entrega del XLSX.
-- [ ] `interfaces/rest/`: `/api/v1/exportaciones/...` (descarga del XLSX).
-- [ ] Tests con snapshot de las primeras filas del XLSX generado.
+- `domain/`: command `ExportarRegistrosBloqueCommand`.
+- `infrastructure/`: `ExcelPorBloqueGenerator` con Apache POI.
+- `application/`: `ExportacionCommandService(Impl)`, `ExternalRegistroReader`.
+- `interfaces/rest/`: `ExportacionController`.
+- **Tests (5, todos verdes):** `ExcelPorBloqueGeneratorTest` (encabezados en fila 1, ranking
+  ordenado por puntaje descendente, campos nulos se exportan como vacío/cero),
+  `ExportacionCommandServiceImplTest` (falla sin fichas confirmadas, devuelve los bytes del
+  XLSX cuando sí hay).
+
+## Pendientes propios (genuinos)
+
+- [ ] Solo existe `ExcelPorBloqueGenerator` (exportación por bloque). `CLAUDE.md` y las user
+  stories mencionan también exportación por sede — confirmar si falta ese generador o si "por
+  bloque" ya cubre el caso de sede.
 
 ## Handoff para el siguiente agente
 
-Vacío — todavía no arrancó el flujo.
+BC implementado para exportación por bloque, con tests. Antes de cerrarlo, confirmar el
+alcance de "por sede".

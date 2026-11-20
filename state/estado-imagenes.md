@@ -1,7 +1,8 @@
 # Estado — Bounded Context: Imágenes
 
 **Estado global:** implementado (4 capas) en `feature/imagenes`, mergeado a `develop`
-(commit `10f4934`). Auditado 2026-11-12.
+(commit `10f4934`). Tests agregados en `feature/imagenes` (10 tests), mergeados a `develop`.
+Auditado 2026-11-20.
 
 ## Alcance
 
@@ -32,8 +33,12 @@ Responsabilidades:
 - `application/`: `ImagenCommandService(Impl)`, `ImagenQueryService(Impl)`, ACL
   `ImagenesContextFacadeImpl`, `ExternalRegistroService`, puerto `FileStorageService`.
 - `interfaces/rest/`: `ImagenesController`.
+- **Tests (10, todos verdes):** `ImagenTest`, `CoordenadaFijaCensorServiceTest` (no valida
+  que las coordenadas sean las reales de la ficha — sigue bloqueado, ver abajo — valida el
+  invariante exigible hoy: que el servicio efectivamente modifica la imagen, preserva
+  dimensiones, y no rompe con contenido no-imagen), `ImagenCommandServiceImplTest`.
 
-## Pendientes propios (genuinos — verificados en el código, 2026-11-13)
+## Pendientes propios (genuinos)
 
 - [ ] **Bloqueado — calibrar `CoordenadaFijaCensorService` contra la plantilla real.** No hay
   en el repo ninguna foto/escaneo/diseño de la ficha física con medidas reales. Sin ese
@@ -45,8 +50,6 @@ Responsabilidades:
   medidas exactas del layout).
 - [ ] No existe ningún job de limpieza/retención (política de "recién se limpian cuando han
   pasado al menos dos eventos posteriores", ADR-009) — ningún rastro en el código.
-- [ ] Tests, incluyendo el que verifica que la imagen que sale hacia Visión está censurada —
-  ninguno existe todavía.
 
 ## Riesgos / cuidados
 
@@ -57,6 +60,6 @@ Responsabilidades:
 
 ## Handoff para el siguiente agente
 
-BC implementado end-to-end. Antes de darlo por cerrado hace falta: (1) el insumo de la
-plantilla real para calibrar la censura — bloqueante de seguridad, rastreado en
-`feature/calibracion-censura-ficha`; (2) el job de retención de dos-eventos; (3) tests.
+BC implementado end-to-end con tests. Antes de darlo por cerrado hace falta: (1) el insumo
+de la plantilla real para calibrar la censura — bloqueante de seguridad, rastreado en
+`feature/calibracion-censura-ficha`; (2) el job de retención de dos-eventos.

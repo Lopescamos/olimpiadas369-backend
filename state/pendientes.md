@@ -4,48 +4,96 @@ Este archivo lista lo que falta hacer fuera del flujo normal de un bounded conte
 coordina vía `state/estado-<bc>.md`). Se mantiene vivo: cuando algo se cierra, se mueve a su
 `estado-<bc>.md` correspondiente o se borra de aquí.
 
+Auditoría completa: 2026-11-20. Los 6 BCs (identidad, registro, imágenes, visión, exportación,
+audit) tienen las 4 capas implementadas y tests propios, todos mergeados a `develop` (75/75
+tests verdes, `./mvnw verify` limpio). Ver detalle y pendientes genuinos por BC en cada
+`estado-<bc>.md`.
+
 ## Módulo `shared` (paso cero, antes del primer BC)
 
 - [x] ~~Portar las 9 clases de `references/shared/` a `com.olimpiadas369.backend.shared`~~ —
   hecho en `feature/shared`. Ver [`state/estado-shared.md`](estado-shared.md).
 
-## Documentación transversal (bloquea a los agentes)
+## Documentación transversal
 
-- [ ] **`docs/guia-arquitectura-por-capas-ddd.md`** — todavía no existe. Es la única fuente de
-  convenciones de capas, flujo de 15 pasos y tabla de nomenclatura referida por `CLAUDE.md` y
-  por los cinco agentes de `.claude/agents/`. **Alta prioridad** — sin ella ningún agente puede
-  arrancar sin reinventar convenciones.
-- [ ] **`docs/modelo-bd.puml`** — `CLAUDE.md` lo referencia, pero por ahora solo existe
-  `docs/olimpiadas369-erd.puml`. Decidir si se renombra o si `modelo-bd.puml` es un diagrama
-  distinto (modelo físico con FKs + enums completos).
-- [ ] **`docs/user-stories.md`** — referido por `CLAUDE.md` y por el agente `domain`. Pendiente
-  de escribir (20 US con criterios de aceptación).
+- [x] ~~`docs/guia-arquitectura-por-capas-ddd.md`~~ — existe.
+- [x] ~~`docs/user-stories.md`~~ — existe (20 US con criterios de aceptación).
+- [ ] **Inconsistencia de nombre entre `docs/olimpiadas369-erd.puml` y `docs/modelo-bd.puml`.**
+  Corrección de atribución (una versión anterior de este archivo decía, incorrectamente, que
+  era `CLAUDE.md` quien referenciaba `modelo-bd.puml` — **falso**, `CLAUDE.md` solo
+  referencia `docs/olimpiadas369-erd.puml` + `docs/modelo-datos.md`, ambos existentes). El
+  que sí referencia `modelo-bd.puml` es `docs/modelo-datos.md:3` ("El diagrama ERD visual se
+  genera desde `modelo-bd.puml`"), pero ese archivo `.puml` no existe — el que existe es
+  `docs/olimpiadas369-erd.puml`. Es un desajuste de nombre entre dos archivos de `docs/`,
+  nada más. `docs/` es diseño estable que **no tocan los agentes** (regla de `CLAUDE.md`) —
+  queda para que el responsable humano del proyecto decida si renombra el `.puml` existente
+  o corrige la referencia en `modelo-datos.md`.
 
 ## Decisiones abiertas (ADRs por escribir)
 
-- [ ] **ADR: Identidad y acceso — Firebase Auth vs. JWT propio.** El módulo de negocio
-  (`Usuario`, `Usuario_Sede`, invitación por correo, ciclo activo/inactivo entre eventos) es el
-  mismo en ambos casos. Decidir si Firebase Auth entra como mecanismo de bajo nivel o si la
-  autenticación es 100% JWT propio con `jjwt`. Impacta la capa `infrastructure` de Identidad.
-- [ ] **Versión exacta de `springdoc-openapi` 3.x.** `CLAUDE.md` fija 3.x por compatibilidad con
-  Spring Boot 4.1.x, pero falta fijar el patch exacto según el patch de Boot en uso (ver
-  `pom.xml`). Verificar la matriz de compatibilidad antes de pinnear.
+- [ ] **ADR: Identidad y acceso — Firebase Auth vs. JWT propio.** El código ya resolvió esto
+  en la práctica (JWT propio: `JwtTokenService`, `jjwt`, `SecurityConfig`,
+  `JwtAuthenticationFilter` — sin rastro de Firebase Auth en `identidad/`). Falta solo
+  escribir el ADR que lo registre en `docs/adr/` — terreno de `docs/`, no lo escribe un
+  agente.
 
-## Infra / entorno
+## Build / infra — resuelto
 
-- [x] ~~Perfiles Spring (`dev`, `prod`, `test`) y `.env.example`~~ — hechos como
-  `application-*.properties`; `compose.yaml` alineado con las variables `DB_*`.
-- [ ] `SnakeCaseWithPluralizedTablePhysicalNamingStrategy` en
-  `shared/infrastructure/persistence/jpa/configuration/strategy/` (no existe en `references/`,
-  hay que escribirla). Luego descomentar `spring.jpa.properties.hibernate.physical_naming_strategy`
-  en `application.properties`. Bloquea la primera entidad JPA (Identidad).
-- [ ] Dependencias que las propiedades ya anticipan pero el `pom.xml` aún no tiene: `jjwt`
-  (Identidad), `spring-boot-starter-mail` (Identidad), `springdoc-openapi` (ver ítem de arriba),
-  `firebase-admin` (Imágenes), `poi`/`poi-ooxml` (Exportación). Agregar cada una con su BC.
-- [ ] `BackendApplicationTests` (scaffold de Initializr) usa Testcontainers y requiere Docker
-  corriendo; `CLAUDE.md` define H2 en el perfil `test`. Decidir si se pasa a `@ActiveProfiles("test")`.
-- [ ] `Dockerfile` multi-stage (`eclipse-temurin:21-jdk-alpine` → `-jre-alpine`) pendiente.
-- [ ] Workflow de GitHub Actions (build → test → deploy a Render vía Deploy Hook) pendiente.
+- [x] ~~`springdoc-openapi` en 2.8.14 contra ADR-007 (exige línea 3.x)~~ — corregido a
+  `3.1.0` en `bugfix/correcciones-criticas-auditoria` (mergeado a `develop`). Verificado:
+  compila y el contexto de Spring arranca sin errores atribuibles a springdoc.
+- [x] ~~`BackendApplicationTests` requería Docker corriendo (Testcontainers)~~ — pasado a
+  `@ActiveProfiles("test")` con H2 en memoria en `feature/infra-ci-cd` (mergeado a
+  `develop`). Verificado: corre limpio sin Docker.
+- [x] ~~`Dockerfile` multi-stage~~ — existe (`eclipse-temurin:21-jdk-alpine` →
+  `-jre-alpine`), en `feature/infra-ci-cd`. **Sin probar el build de la imagen real** —
+  Docker Desktop no estaba corriendo en la máquina donde se escribió; revisado a mano.
+- [x] ~~Workflow de GitHub Actions~~ — existe `.github/workflows/ci-cd.yml` (build → test
+  `./mvnw verify` perfil test/H2 → deploy a Render vía Deploy Hook, gated a `push` en
+  `master`), en `feature/infra-ci-cd`. **Sin probar en un runner real de GitHub** — nunca se
+  pusheó a GitHub todavía.
+- [x] ~~Dependencias `jjwt`, `spring-boot-starter-mail`, `springdoc-openapi`,
+  `firebase-admin`, `poi`/`poi-ooxml`~~ — todas en `pom.xml`.
+- [x] ~~`SnakeCaseWithPluralizedTablePhysicalNamingStrategy`~~ — existe y está activa.
+- [x] ~~Perfiles Spring (`dev`, `prod`, `test`) y `.env.example`~~ — hechos.
+
+## Bloqueado — falta insumo externo
+
+- [ ] **Calibrar `CoordenadaFijaCensorService` (BC Imágenes) contra la plantilla real de la
+  ficha.** Rama: `feature/calibracion-censura-ficha` (abierta, sin mergear). Las coordenadas
+  de censura de DNI y celular son placeholder — no hay en el repo ninguna foto, escaneo o
+  diseño de la ficha física con medidas reales contra el cual calibrarlas. Inventar
+  coordenadas sin verificarlas daría una falsa sensación de seguridad sobre datos personales
+  de menores (ver ADR-008). El servicio ya loggea un `WARN` en el arranque mientras esto no
+  se resuelva.
+  **Qué se necesita para cerrar esto:** una foto o escaneo de una ficha real (o las medidas
+  exactas del layout impreso) para medir dónde caen los campos DNI y celular como porcentaje
+  del alto/ancho de la imagen.
+
+## Gap de negocio más importante — calificación automática inicial
+
+- [ ] **Ni Visión ni Registro comparan `opcionMarcada` contra `ClaveRespuestas` al confirmar
+  una ficha.** `VisionCommandServiceImpl.crearRegistroDesde()` deja `correctas`/`incorrectas`
+  en `0` y cada `RespuestaAlumno.esCorrecta` en `null`. El Caso A/B de corrección de clave ya
+  implementado (`ClaveRespuestasCommandServiceImpl`, ver `state/estado-registro.md`) recalcula
+  *sobre* ese estado, pero hoy no hay nada real que recalcular hasta que este paso exista.
+  Candidato a `feature/calificacion-automatica-clave`: comparar cada respuesta extraída
+  contra la clave vigente del scope (curso+nivel+grado), detectar 2+ marcas = anulada,
+  poblar `correctas`/`incorrectas`/`anuladas`/`blancos`/`esCorrecta` reales.
+
+## Tests — resuelto (2026-11-20)
+
+- [x] ~~Ningún BC de negocio tenía tests propios~~ — los 6 BCs ya tienen tests (75 tests en
+  total, todos verdes): identidad (20), registro (19), imágenes (10), visión (6), exportación
+  (5), audit (2) + los 13 de `shared`/scaffold previos.
+
+## Pendientes menores por BC (detalle completo en cada `estado-<bc>.md`)
+
+- [ ] Registro: liberación automática de ficha "en revisión" tras ~15 min de inactividad (sin
+  scheduler).
+- [ ] Visión: `GeminiVisionProvider` sin calibrar contra la API real (corre sobre el stub).
+- [ ] Exportación: confirmar si falta un generador explícito "por sede" o si "por bloque" ya
+  lo cubre.
 
 ## Convenciones de uso
 
@@ -53,3 +101,7 @@ coordina vía `state/estado-<bc>.md`). Se mantiene vivo: cuando algo se cierra, 
 - Al cerrar un ítem, moverlo al `estado-<bc>.md` correspondiente (si pertenece a un BC) o
   borrarlo (si es transversal y ya no aplica).
 - No duplicar aquí lo que ya está en `CLAUDE.md` — este archivo es solo lo que falta.
+- **Verificar contra el código y contra `CLAUDE.md` antes de escribir un ítem** — no copiar
+  pendientes de una sesión anterior sin confirmarlos. El ítem de `modelo-bd.puml` de arriba es
+  un ejemplo de lo que pasa cuando no se hace esto: atribuía a `CLAUDE.md` algo que decía otro
+  archivo.

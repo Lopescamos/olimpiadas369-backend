@@ -1,53 +1,66 @@
 # Estado — Bounded Context: Registro (core domain)
 
-**Estado global:** no iniciado. Es el core domain. Se implementa en dos fases por sus
-dependencias cruzadas con Imágenes y Visión (ver `CLAUDE.md` § orden de BCs).
+**Estado global:** implementado (4 capas, Fase A y B juntas) en `feature/registro`, mergeado
+a `develop` (commit `b835574`). Caso A/B de corrección de clave implementado en
+`bugfix/correcciones-criticas-auditoria` (mergeado a `develop`). Tests agregados en
+`feature/registro` (19 tests), mergeados a `develop`. Auditado 2026-11-20.
 
 ## Alcance
 
-**Fase A (apertura — antes de Imágenes y Visión):** `Sede`, `Colegio`, `Apellido_Comun`,
-`Bloque`, `Clave_Respuestas` + `Clave_Respuesta_Detalle` + `Clave_Correccion`, `Lote`.
+**Fase A (apertura):** `Sede`, `Colegio`, `Apellido_Comun`, `Bloque`, `Clave_Respuestas` +
+`Clave_Respuesta_Detalle` + `Clave_Correccion`, `Lote`.
 
-**Fase B (cierre — después de Imágenes y Visión):** `Registro`, `Respuesta_Alumno`. Dependen
-de `Imagen`, `Colegio` y `Clave_Respuestas`, por eso se cierran al final.
+**Fase B (cierre):** `Registro`, `Respuesta_Alumno`. Dependen de `Imagen`, `Colegio` y
+`Clave_Respuestas`.
 
 Reglas de negocio ancladas (ver `CLAUDE.md` § "Reglas de negocio críticas"):
 
-- `Sede ≠ Colegio del alumno`. `Bloque = sede + curso + nivel + grado`: dos sedes en paralelo
-  nunca se bloquean entre sí.
-- `Clave_Respuestas` es scope curso+nivel+grado, sin sede — una sola clave reutilizada en todas
-  las sedes. Prerrequisito duro para abrir un bloque.
-- Fórmula de puntaje: `correctas × 20 − incorrectas × 1`. En blanco neutral. 2+ marcas =
-  anulada.
-- Corrección de clave, dos casos (ver `CLAUDE.md`): Caso A recalcula todas las fichas
-  confirmadas en cualquier sede; Caso B suma +1 a todos sin tocar la clave.
-- Caso Inicial (3-5 años): sin clave, sin cálculo automático, sin `Respuesta_Alumno`.
-- Bloqueo desde la **selección** del bloque, no desde la subida de fotos. Ficha individual "en
-  revisión" se libera a los ~15 min de inactividad. Lote incompleto nunca se libera por
-  inactividad.
-- La lógica de calificación y detección de marcas ya está prototipada como clases puras de
-  dominio — Visión y Exportación la reutilizan, no la reimplementan.
+- `Sede ≠ Colegio del alumno`. `Bloque = sede + curso + nivel + grado`.
+- `Clave_Respuestas` es scope curso+nivel+grado, sin sede.
+- Fórmula de puntaje: `correctas × 20 − incorrectas × 1`. En blanco neutral.
+- Corrección de clave, dos casos: Caso A recalcula fichas confirmadas en cualquier sede; Caso
+  B suma +1 a todos sin tocar la clave. **Implementados y probados (ver tests abajo).**
+- Caso Inicial (3-5 años): sin clave, sin cálculo automático.
+- Bloqueo desde la **selección** del bloque, no desde la subida de fotos.
 
 ## Dependencias
 
-- Upstream: Identidad y acceso (usuario que crea/asigna).
-- Downstream (Fase A): Imágenes (necesita `Lote`), Visión (escribe en `Registro` y
-  `Respuesta_Alumno`), Exportación (lee `Registro` confirmado).
+- Upstream: Identidad y acceso.
+- Downstream: Imágenes, Visión, Exportación.
 
-## Pendientes propios
+## Lo que ya existe
 
-Fase A:
-- [ ] `domain/` de `Sede`, `Colegio`, `Apellido_Comun`, `Bloque`, `Clave_Respuestas` + detalle +
-  corrección, `Lote`. Incluye la lógica pura de calificación y detección de marcas (ya
-  prototipada — se migra, no se reinventa).
-- [ ] `infrastructure/`, `application/`, `interfaces/rest/` para las entidades de Fase A.
-- [ ] Endpoints: `/api/v1/bloques`, `/api/v1/claves-respuestas`, `/api/v1/lotes`, etc.
+- `domain/`: 9 agregados, value objects, servicios de dominio `PuntajeCalculator` y
+  `Normalizador`; evento `RegistroConfirmadoEvent`; métodos de dominio en `Registro` agregados
+  junto con el fix: `ajustarPorCorreccionClave(eraCorrecta, esCorrectaAhora)` (Caso A) y
+  `aplicarBonificacionPreguntaAnulada(puntos)` (Caso B).
+- `infrastructure/`: persistencia JPA completa; `BloqueRepository.findByScope(curso, nivel,
+  grado)` (nuevo, agregado para ubicar bloques del scope de una clave en cualquier sede).
+- `application/`: command services por agregado; `ClaveRespuestasCommandServiceImpl` ya
+  implementa de verdad `recalcularFichas()` (Caso A) y `sumarUnPuntoATodos()` (Caso B) — antes
+  eran TODOs que devolvían 0.
+- `interfaces/rest/`: `SedesController`, `BloquesController`, `LotesController`,
+  `RegistrosController`.
+- **Tests (19, todos verdes):** `PuntajeCalculatorTest`, `NormalizadorTest`, `BloqueTest`
+  (bloqueo desde selección, idempotencia), `RegistroTest` (los tres casos de
+  `ajustarPorCorreccionClave` y `aplicarBonificacionPreguntaAnulada`),
+  `ClaveRespuestasCommandServiceImplTest` (Caso A recalifica correctamente, respuesta en
+  blanco queda neutral, Caso B suma +1 a todas las fichas del scope sin tocar la clave).
 
-Fase B (bloqueada por Imágenes y Visión):
-- [ ] `domain/` de `Registro` y `Respuesta_Alumno`.
-- [ ] Recálculo masivo (Caso A) y bonificación global por pregunta (Caso B).
-- [ ] Ranking por bloque.
+## Pendientes propios (genuinos)
+
+- [ ] **No existe la calificación automática inicial contra la clave.** Ni Visión ni Registro
+  comparan `opcionMarcada` vs. `ClaveRespuestas` al confirmar una ficha — `correctas`,
+  `incorrectas` y `esCorrecta` de cada `RespuestaAlumno` llegan en `0`/`null` desde
+  `VisionCommandServiceImpl`. El Caso A/B de corrección de clave ya implementado recalcula
+  *sobre* ese estado, pero hoy no hay nada real que recalcular hasta que este paso exista.
+  Es el gap de negocio más importante pendiente de este BC — candidato a su propio
+  `feature/calificacion-automatica-clave`.
+- [ ] No hay liberación automática de una ficha "en revisión" tras ~15 min de inactividad —
+  existe `TomarRegistroEnRevisionCommand` pero sin temporizador/scheduler detrás.
 
 ## Handoff para el siguiente agente
 
-Vacío — todavía no arrancó el flujo.
+BC implementado end-to-end con tests, incluido el Caso A/B de corrección de clave. El
+siguiente trabajo real de negocio es la calificación automática inicial (arriba) y el
+scheduler de liberación por inactividad.

@@ -1,31 +1,37 @@
 # Estado — Bounded Context: Audit (transversal)
 
-**Estado global:** no iniciado. Es el **último** BC a implementar — depende de que los demás ya
-expongan sus comandos para poder interceptarlos vía Spring AOP (ver `CLAUDE.md`).
+**Estado global:** implementado (4 capas) en `feature/audit`, mergeado a `develop`
+(commit `dfa0306`) — último BC del orden, como correspondía. Tests agregados en
+`feature/audit` (2 tests), mergeados a `develop`. Auditado 2026-11-20.
 
 ## Alcance
 
-Tabla: `Auditoria_Accion`.
-
-Responsabilidades:
-
-- Interceptar comandos de los demás módulos vía Spring AOP y registrarlos en
-  `Auditoria_Accion`.
-- No se mezcla con `Usuario_Sede`: eso es historial de participación, no de acciones. Ver
-  ADR-005.
+Tabla: `Auditoria_Accion`. Intercepta comandos de los demás módulos vía Spring AOP.
 
 ## Dependencias
 
-- Upstream: todos los demás BCs ya tienen sus comandos definidos y expuestos.
+- Upstream: todos los demás BCs.
 - Downstream: ninguno.
+
+## Lo que ya existe
+
+- `domain/`: aggregate `AuditoriaAccion`.
+- `infrastructure/`: `AuditAspect` (Spring AOP), persistencia JPA completa.
+- `application/`: `AuditoriaAccionService`.
+- `interfaces/rest/`: `AuditoriaController` (consulta, solo admin).
+- **Tests (2, todos verdes):** `AuditAspectTest` — tejía `AuditAspect` real con
+  `AspectJProxyFactory` alrededor de un command service fixture (misma forma que cualquier
+  `*CommandServiceImpl.handle(..Command)` real) para verificar, sin levantar todo el contexto
+  de Spring, que el aspecto efectivamente intercepta: un `handle()` exitoso dispara
+  `auditoria.registrar(...)` con la acción inferida del nombre del command y el id extraído
+  del `Result.Success`; un `handle()` con `Result.Failure` también se registra, pero sin
+  `entidadId` (comportamiento real verificado, no asumido).
 
 ## Pendientes propios
 
-- [ ] `domain/`: aggregate `AuditoriaAccion`, value objects (tipo de acción, metadatos).
-- [ ] `infrastructure/`: aspecto AOP + JPA entity + mapper.
-- [ ] `application/`: política de qué comandos se auditan y con qué detalle.
-- [ ] `interfaces/rest/`: consulta de auditoría (solo admin).
+Ninguno genuino pendiente — BC implementado end-to-end y verificado.
 
 ## Handoff para el siguiente agente
 
-Vacío — todavía no arrancó el flujo.
+BC implementado end-to-end con tests que prueban la intercepción real del aspecto AOP, no
+solo que compile.

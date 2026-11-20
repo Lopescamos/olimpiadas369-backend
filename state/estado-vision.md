@@ -1,8 +1,8 @@
 # Estado — Bounded Context: Visión
 
-**Estado global:** no iniciado. Antes de arrancar, releer `.claude/agents/<capa>.md` — este BC
-es el otro con integración externa real (API del proveedor de visión) y requiere cuidado extra
-en el puerto/adaptador.
+**Estado global:** implementado (4 capas) en `feature/vision`, mergeado a `develop`
+(commit `dfc8cbc`). Tests agregados en `feature/vision` (6 tests), mergeados a `develop`.
+Auditado 2026-11-20.
 
 ## Alcance
 
@@ -10,38 +10,42 @@ en el puerto/adaptador.
 ya censurada por Imágenes, aplica las reglas de marca y escribe el resultado en `Registro` +
 `Respuesta_Alumno` (del BC Registro, Fase B).
 
-Responsabilidades:
-
-- Elegir proveedor (Gemini 2.5 Flash / Claude Haiku 5.5) detrás de un puerto único.
-- Enviar únicamente la imagen censurada (invariante compartido con Imágenes).
-- Aplicar reglas de marca: en blanco neutral, 2+ marcas = anulada, detección de "con
-  observación" cuando aplique.
-- Reusar las clases puras de dominio ya prototipadas para calificación y detección de marcas
-  (ver `CLAUDE.md`), no reimplementar.
-
 ## Dependencias
 
 - Upstream: Imágenes (imagen censurada), Registro Fase A (clave de respuestas, bloque).
-- Downstream: Registro Fase B (escribe `Registro` y `Respuesta_Alumno`), Exportación.
+- Downstream: Registro Fase B, Exportación.
 
-## Pendientes propios
+## Lo que ya existe
 
-- [ ] `domain/`: puerto `ExtractorVision` (contrato con el proveedor), tipos de dominio del
-  resultado extraído (identificación + 20 respuestas marcadas).
-- [ ] `infrastructure/`: adaptador del proveedor elegido (API key SOLO server-side), manejo de
-  rate-limit, reintentos, timeouts.
-- [ ] `application/`: orquestar imagen censurada → extracción → reglas de marca → escritura en
-  Registro Fase B.
-- [ ] `interfaces/rest/`: endpoints internos (no públicos) para disparar la extracción desde
-  Imágenes / desde un job.
-- [ ] Tests con fixtures de respuesta del proveedor (no se llama a la API real en tests).
+- `domain/`: commands `ProcesarImagenCommand`, `ReprocesarRegistroCommand`; servicio de
+  dominio `VisionProvider` (puerto), `VisionResult`.
+- `infrastructure/`: `GeminiVisionProvider`, `StubVisionProvider`, `VisionSettings`.
+- `application/`: `VisionCommandService(Impl)`, ACL `VisionExternalServices`.
+- `interfaces/rest/`: `VisionController`.
+- **Tests (6, todos verdes):** `StubVisionProviderTest`, `VisionCommandServiceImplTest`
+  (falla si la imagen no existe o no hay signed URL censurada; procesar imagen crea el
+  `Registro` y persiste las `RespuestaAlumno`; reprocesar falla si el registro no existe y,
+  si existe, vuelve a disparar el mismo flujo sobre la misma imagen).
+
+## Pendientes propios (genuinos)
+
+- [ ] **`GeminiVisionProvider` sin calibrar.** TODO explícito en el código: "ajustar endpoint
+  exacto + modelo; esto es la forma general del call". Hoy corre sobre `StubVisionProvider`.
+- [ ] **`VisionCommandServiceImpl.crearRegistroDesde()` deja `correctas`/`incorrectas` en 0 y
+  `esCorrecta` de cada `RespuestaAlumno` en `null` — no compara contra la clave vigente.**
+  Esta es la mitad de Visión del gap de "calificación automática" descrito en
+  `state/estado-registro.md`: Visión extrae la respuesta marcada pero nunca la califica.
+  Mismo candidato a `feature/calificacion-automatica-clave`, visto desde este BC.
 
 ## Riesgos / cuidados
 
 - API key del proveedor **solo** en backend.
 - Métricas de costo: el objetivo es <USD 1 por sede completa (~800 fichas). El adaptador debe
-  loggear tokens/costo por llamada para poder medir.
+  loggear tokens/costo por llamada para poder medir — todavía no implementado en
+  `GeminiVisionProvider`.
 
 ## Handoff para el siguiente agente
 
-Vacío — todavía no arrancó el flujo.
+BC implementado end-to-end con `StubVisionProvider` funcional y tests. Falta calibrar
+`GeminiVisionProvider` contra la API real y resolver la calificación automática (ver
+`state/estado-registro.md`, mismo gap visto desde Registro).
