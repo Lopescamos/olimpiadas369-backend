@@ -9,8 +9,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.concurrent.TimeUnit;
 
+/** Dormido desde el swap a Cloudinary - ver la nota en FirebaseAppConfig antes de reactivarlo. */
 @Service
-@Profile({"dev", "prod"})
+@Profile("firebase-legacy")
 public class FirebaseFileStorageService implements FileStorageService {
 
     @Override

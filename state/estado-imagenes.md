@@ -2,7 +2,8 @@
 
 **Estado global:** implementado (4 capas) en `feature/imagenes`, mergeado a `develop`
 (commit `10f4934`). Tests agregados en `feature/imagenes` (10 tests), mergeados a `develop`.
-Auditado 2026-11-20.
+Auditado 2026-11-20. **Swap de proveedor de storage 2026-12-17** (`feature/storage-cloudinary`,
+sin mergear todavía): ver sección "Swap Firebase → Cloudinary" más abajo.
 
 ## Alcance
 
@@ -10,7 +11,9 @@ Tabla: `Imagen`.
 
 Responsabilidades:
 
-- Subida a Firebase Storage con signed URLs de corta duración.
+- Subida a Cloudinary (proveedor activo desde 2026-12-17) con signed URLs de tipo
+  `authenticated`. **Sin expiración real** — ver limitación abajo, esto ya no es "corta
+  duración" como pedía el diseño original con Firebase.
 - Compresión antes de persistir.
 - **Censura por recorte físico de coordenadas fijas** (DNI, celular) antes de enviar a Visión.
   Ver ADR-008. El DNI nunca se persiste.
@@ -27,9 +30,11 @@ Responsabilidades:
 
 - `domain/`: aggregate `Imagen`; commands `UploadImagenCommand`, `ReplaceImagenCommand`;
   evento `ImagenSubidaEvent`; servicio de dominio `CensorService`.
-- `infrastructure/`: `CoordenadaFijaCensorService` (censura), `FirebaseFileStorageService` +
-  `FirebaseAppConfig` + `FirebaseSettings`, `LocalFileStorageService` (adaptador local/dev),
-  persistencia JPA completa.
+- `infrastructure/`: `CoordenadaFijaCensorService` (censura), `CloudinaryFileStorageService` +
+  `CloudinarySettings` (proveedor activo, perfiles `dev`/`prod`), `FirebaseFileStorageService` +
+  `FirebaseAppConfig` + `FirebaseSettings` (dormidos, perfil `firebase-legacy` que nunca se
+  activa solo — no se borraron, ver sección de swap abajo), `LocalFileStorageService`
+  (adaptador local/test), persistencia JPA completa.
 - `application/`: `ImagenCommandService(Impl)`, `ImagenQueryService(Impl)`, ACL
   `ImagenesContextFacadeImpl`, `ExternalRegistroService`, puerto `FileStorageService`.
 - `interfaces/rest/`: `ImagenesController`.
@@ -51,9 +56,50 @@ Responsabilidades:
 - [ ] No existe ningún job de limpieza/retención (política de "recién se limpian cuando han
   pasado al menos dos eventos posteriores", ADR-009) — ningún rastro en el código.
 
+## Swap Firebase → Cloudinary (2026-12-17)
+
+Motivo: Google cambió la política de Firebase Storage — ahora exige plan Blaze (tarjeta de
+crédito registrada) para poder usarlo, incluso para quedarse dentro de la cuota gratuita de
+5GB que `docs/adr/ADR-006-supabase-firebase-storage.md` asumía como alcanzable sin tarjeta.
+Cloudinary sí tiene un tier gratis real (~25 créditos/mes) sin pedir tarjeta, así que encaja
+mejor con el objetivo "cero costo mensual fijo" que la propia ADR-006 usó para descartar S3.
+
+Qué se hizo (rama `feature/storage-cloudinary`, sin mergear):
+
+- `CloudinaryFileStorageService` + `CloudinarySettings` nuevos en
+  `imagenes/infrastructure/filestorage/cloudinary/`, perfiles `dev`/`prod` (mismo puerto
+  `FileStorageService`, cero cambios en `application`/`domain`).
+- `FirebaseFileStorageService` + `FirebaseAppConfig`: **no se borraron**, solo se les cambió
+  `@Profile` a `"firebase-legacy"` (nunca se activa solo). Quedan como referencia y por si se
+  decide revertir.
+- `pom.xml`: se agregó `com.cloudinary:cloudinary-http5:2.4.0`. `firebase-admin` se dejó igual
+  (lo siguen necesitando las clases dormidas para compilar).
+- `.env.example` y `application.properties`: nuevas vars `CLOUDINARY_CLOUD_NAME`,
+  `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`. Las `FIREBASE_*` se
+  dejaron (comentadas como dormidas), no hace falta llenarlas salvo que se reactive ese perfil.
+
+**Limitación importante, no resuelta:** el plan gratuito de Cloudinary no soporta `auth_token`
+con expiración (confirmado contra el código fuente del SDK — `Url.signed(true)` sin
+`authToken(...)` genera una firma `s--...--` que valida contra manipulación pero **no expira
+sola**). O sea, `signedReadUrl(path, expirationSeconds)` hoy ignora `expirationSeconds`: la URL
+firmada que devuelve es válida indefinidamente mientras el asset exista, no "de corta
+duración" como pedía el diseño original con Firebase (`signUrl(...).withV4Signature()` sí
+expiraba). Hay un `log.warn` en el arranque de `CloudinaryFileStorageService` para que esto
+quede visible. Mitigar esto en serio requeriría o (a) plan pago de Cloudinary con token-based
+auth habilitado, o (b) no persistir la URL firmada en ningún lado y regenerarla on-demand cada
+vez que se necesite mostrar la imagen (ya es lo que hace el código hoy, pero no evita que la
+URL generada siga funcionando si alguien la guarda).
+
+**Pendiente — terreno de `docs/`, no lo resuelve un agente:** `ADR-006` sigue con
+`Estado: Aceptada` y su premisa ("Firebase Storage, 5GB gratuitos") ya no es cierta. Hace
+falta que el responsable humano del proyecto escriba una ADR nueva (o edite la 006) que
+registre el cambio de proveedor y acepte explícitamente la limitación de signed URLs sin
+expiración, o decida una alternativa que si la resuelva.
+
 ## Riesgos / cuidados
 
-- API key de Firebase Admin **solo** en backend. Nunca se expone a Flutter ni a Angular.
+- API key/secret de Cloudinary y credenciales de Firebase (dormidas) **solo** en backend.
+  Nunca se exponen a Flutter ni a Angular.
 - La imagen que llega a Visión debe estar censurada antes de salir del backend — es un
   invariante de seguridad (datos personales de menores). **Hoy esto no está garantizado**
   porque las coordenadas de censura son placeholder sin calibrar (ver pendiente arriba).
