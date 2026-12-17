@@ -36,15 +36,12 @@ tests verdes, `./mvnw verify` limpio). Ver detalle y pendientes genuinos por BC 
   `JwtAuthenticationFilter` — sin rastro de Firebase Auth en `identidad/`). Falta solo
   escribir el ADR que lo registre en `docs/adr/` — terreno de `docs/`, no lo escribe un
   agente.
-- [ ] **ADR: swap de Firebase Storage a Cloudinary (BC Imágenes).** Hecho en código en
-  `feature/storage-cloudinary` (sin mergear) porque Google empezó a exigir plan Blaze
-  (tarjeta) para usar Firebase Storage, incluso dentro de su cuota gratis — la premisa de
-  `ADR-006` ("5GB gratuitos" sin plan de pago) ya no es cierta. `ADR-006` sigue
-  `Estado: Aceptada` sin reflejar esto. Falta que el responsable humano escriba la ADR nueva
-  (o edite la 006) y decida si acepta la limitación encontrada: el tier gratis de Cloudinary
-  no soporta `auth_token` con expiración, así que las signed URLs ya no son "de corta
-  duración" como exigía el diseño original. Detalle completo en
-  [`state/estado-imagenes.md`](estado-imagenes.md), sección "Swap Firebase → Cloudinary".
+- [x] ~~ADR: swap de Firebase Storage a Cloudinary (BC Imágenes)~~ — escrita
+  `docs/adr/ADR-010-storage-imagenes-cloudinary.md` (2026-12-17), a pedido explícito del
+  responsable humano del proyecto. `ADR-006` quedó anotada como superada en esa parte. La
+  limitación de fondo (signed URLs de Cloudinary sin expiración en el tier gratis) quedó
+  aceptada por escrito en la ADR-010, no es ya un pendiente — ver esa ADR si hace falta
+  revisarla a futuro (ej. si se pasa a un plan pago con token-based auth).
 
 ## Build / infra — resuelto
 

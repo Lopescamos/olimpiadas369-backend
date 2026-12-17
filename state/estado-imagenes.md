@@ -90,11 +90,10 @@ auth habilitado, o (b) no persistir la URL firmada en ningún lado y regenerarla
 vez que se necesite mostrar la imagen (ya es lo que hace el código hoy, pero no evita que la
 URL generada siga funcionando si alguien la guarda).
 
-**Pendiente — terreno de `docs/`, no lo resuelve un agente:** `ADR-006` sigue con
-`Estado: Aceptada` y su premisa ("Firebase Storage, 5GB gratuitos") ya no es cierta. Hace
-falta que el responsable humano del proyecto escriba una ADR nueva (o edite la 006) que
-registre el cambio de proveedor y acepte explícitamente la limitación de signed URLs sin
-expiración, o decida una alternativa que si la resuelva.
+**Resuelto 2026-12-17:** se escribió `docs/adr/ADR-010-storage-imagenes-cloudinary.md` (a
+pedido explícito del responsable humano), que registra el cambio de proveedor y acepta por
+escrito la limitación de signed URLs sin expiración en el tier gratis de Cloudinary.
+`ADR-006` quedó anotada como superada en esa parte (Postgres en Supabase sigue igual).
 
 ## Riesgos / cuidados
 
