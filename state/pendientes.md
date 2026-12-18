@@ -5,7 +5,7 @@ coordina vía `state/estado-<bc>.md`). Se mantiene vivo: cuando algo se cierra, 
 `estado-<bc>.md` correspondiente o se borra de aquí.
 
 Última revisión: 2026-12-18. Los 6 BCs (identidad, registro, imágenes, visión, exportación,
-audit) tienen las 4 capas implementadas y tests propios (79/79 verdes, `./mvnw verify` limpio).
+audit) tienen las 4 capas implementadas y tests propios (82/82 verdes, `./mvnw verify` limpio).
 Ver detalle y pendientes genuinos por BC en cada `estado-<bc>.md`.
 
 ## Flujo local de punta a punta — resuelto (2026-12-18, `bugfix/flujo-local-end-to-end`)
@@ -17,6 +17,8 @@ migraciones reales, de la clave al Excel):
 - [x] ~~`procesar-imagen` daba 500: el `Registro` se guardaba sin `bloque_id`~~ (Visión).
 - [x] ~~No existía `/api/v1/claves`, así que no se podía abrir ningún bloque con clave~~ (Registro).
 - [x] ~~Guardar una clave dejaba sus detalles sin `clave_respuestas_id`~~ (Registro).
+- [x] ~~No había datos de prueba~~ — `db/datos-prueba/R__datos_de_prueba.sql`, solo en el perfil
+  `dev`. Si una migración futura cambia estas tablas, actualizarlo: en una BD nueva corre al final.
 - [x] ~~En una BD vacía no había forma de crear el primer ADMIN~~ (Identidad, `ADMIN_*` en `.env`).
 - [x] ~~`CORS_ALLOWED_ORIGINS` no se usaba y el navegador bloqueaba a Angular~~ (Identidad).
 - [x] ~~El CI fallaba con `./mvnw: Permission denied`~~ — `mvnw` ahora es ejecutable en git.
@@ -114,9 +116,9 @@ migraciones reales, de la clave al Excel):
 
 ## Tests — resuelto
 
-- [x] ~~Ningún BC de negocio tenía tests propios~~ — 79 tests en total, todos verdes: identidad
+- [x] ~~Ningún BC de negocio tenía tests propios~~ — 82 tests en total, todos verdes: identidad
   (22), registro (19), imágenes (10), visión (6), exportación (5), audit (2), `shared` (12),
-  arranque del contexto (1) y flujo completo en Postgres (2).
+  arranque del contexto (1), flujo completo en Postgres (2) y datos de prueba (3).
 
 ## Pendientes menores por BC (detalle completo en cada `estado-<bc>.md`)
 
@@ -128,6 +130,8 @@ migraciones reales, de la clave al Excel):
 - [ ] Imágenes/Registro: subir una foto no actualiza `lotes.total_fotos_recibidas` ni su estado
   (`Lote.registrarFotoRecibida()` no lo llama nadie).
 - [ ] Identidad: sin token la API responde 403; `docs/contrato-api.md` pide 401.
+- [ ] Registro: el código crea las sedes en estado `PROGRAMADA`; `docs/modelo-datos.md` lo llama
+  `PLANIFICADA`.
 - [ ] Infra: `postgres` en `compose.yaml` no tiene volumen con nombre (`docker compose down`
   desconecta los datos) y usa `postgres:latest` sin versión fija. Al cambiarlo, migrar antes los
   datos locales existentes.

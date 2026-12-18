@@ -2,6 +2,7 @@ package com.olimpiadas369.backend.identidad.infrastructure.startup;
 
 import com.olimpiadas369.backend.identidad.application.commandservices.UsuarioCommandService;
 import com.olimpiadas369.backend.identidad.domain.model.commands.SeedAdminInicialCommand;
+import com.olimpiadas369.backend.identidad.domain.model.valueobjects.Rol;
 import com.olimpiadas369.backend.identidad.domain.repositories.UsuarioRepository;
 import com.olimpiadas369.backend.shared.application.result.Result;
 import lombok.extern.slf4j.Slf4j;
@@ -24,10 +25,10 @@ public class AdminInicialStartup {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    public void crearSiNoHayUsuarios() {
-        if (usuarios.count() > 0) return;
+    public void crearSiNoHayAdmin() {
+        if (usuarios.existsByRol(Rol.ADMIN)) return;
         if (settings.correo() == null || settings.correo().isBlank()) {
-            log.warn("No hay usuarios en la BD y ADMIN_CORREO está vacío: nadie podrá iniciar sesión. " +
+            log.warn("No hay ningún ADMIN en la BD y ADMIN_CORREO está vacío: nadie podrá administrar el sistema. " +
                     "Define ADMIN_CORREO y ADMIN_PASSWORD y reinicia.");
             return;
         }

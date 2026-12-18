@@ -1,6 +1,7 @@
 package com.olimpiadas369.backend.identidad.domain.repositories;
 
 import com.olimpiadas369.backend.identidad.domain.model.aggregates.Usuario;
+import com.olimpiadas369.backend.identidad.domain.model.valueobjects.Rol;
 
 import java.util.List;
 import java.util.Optional;
@@ -11,5 +12,5 @@ public interface UsuarioRepository {
     boolean existsByCorreo(String correo);
     List<Usuario> findAll();
     Usuario save(Usuario usuario);
-    long count();
+    boolean existsByRol(Rol rol);
 }

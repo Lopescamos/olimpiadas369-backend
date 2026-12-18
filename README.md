@@ -76,7 +76,7 @@ Requisitos: Docker y, para la opción B, Java 21.
 
 1. Copia `.env.example` a `.env` (nunca commiteado) y rellena los valores. Para poder entrar la
    primera vez define `ADMIN_CORREO` y `ADMIN_PASSWORD` (mínimo 8 caracteres): si la BD no tiene
-   ningún usuario, al arrancar se crea ese administrador. Las `CLOUDINARY_*` son obligatorias para
+   ningún ADMIN, al arrancar se crea ese administrador. Las `CLOUDINARY_*` son obligatorias para
    subir y procesar fotos.
 2. Deja `VISION_API_KEY` vacía mientras la censura no esté calibrada: así no se llama a Gemini y
    cada ficha se crea sin datos extraídos.
@@ -94,7 +94,19 @@ docker compose up -d
 Swagger queda en <http://localhost:8080/swagger-ui.html>. `/actuator/health` incluye el SMTP: sin
 credenciales de correo válidas responde `503` aunque la API funcione.
 
-Orden mínimo para probar: login → sede → clave (20 respuestas) → bloque → lote → imagen →
+### Datos de prueba
+
+Con el perfil `dev` se cargan solos la primera vez (`src/main/resources/db/datos-prueba`); `prod`
+no los incluye. Son ficticios: 3 sedes, 9 bloques en distintos estados, 22 claves, 46 fichas con
+sus respuestas, colegios, apellidos y auditoría.
+
+- Tutores: `tutor1@demo.test` a `tutor4@demo.test`, contraseña `Tutor369!` (`tutor5` está inactivo).
+- `CIENCIA` no tiene claves, para poder probar el alta.
+- Las fotos de estas fichas no existen en Cloudinary: su URL firmada da 404.
+
+Si el puerto 8080 está ocupado, cambia `SERVER_PORT` en `.env`.
+
+Orden mínimo para probar desde cero: login → sede → clave (20 respuestas) → bloque → lote → imagen →
 `vision/procesar-imagen` → confirmar → Excel.
 
 ```bash

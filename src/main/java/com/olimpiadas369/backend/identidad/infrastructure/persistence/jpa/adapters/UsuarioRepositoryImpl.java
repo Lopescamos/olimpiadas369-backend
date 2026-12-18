@@ -2,6 +2,7 @@ package com.olimpiadas369.backend.identidad.infrastructure.persistence.jpa.adapt
 
 import com.olimpiadas369.backend.identidad.domain.model.aggregates.Usuario;
 import com.olimpiadas369.backend.identidad.domain.model.valueobjects.Correo;
+import com.olimpiadas369.backend.identidad.domain.model.valueobjects.Rol;
 import com.olimpiadas369.backend.identidad.domain.repositories.UsuarioRepository;
 import com.olimpiadas369.backend.identidad.infrastructure.persistence.jpa.assemblers.UsuarioPersistenceAssembler;
 import com.olimpiadas369.backend.identidad.infrastructure.persistence.jpa.repositories.UsuarioPersistenceRepository;
@@ -44,5 +45,5 @@ public class UsuarioRepositoryImpl implements UsuarioRepository {
         return saved;
     }
 
-    @Override public long count() { return jpa.count(); }
+    @Override public boolean existsByRol(Rol rol) { return jpa.existsByRol(rol); }
 }

@@ -62,8 +62,8 @@ public class UsuarioCommandServiceImpl implements UsuarioCommandService {
 
     @Override
     public Result<Long, ApplicationError> handle(SeedAdminInicialCommand command) {
-        if (usuarioRepository.count() > 0)
-            return Result.failure(ApplicationError.conflict("Usuario", "The initial admin can only be created when there are no users"));
+        if (usuarioRepository.existsByRol(Rol.ADMIN))
+            return Result.failure(ApplicationError.conflict("Usuario", "The initial admin can only be created when there is no admin yet"));
         if (command.password() == null || command.password().length() < MIN_PASSWORD_ADMIN_INICIAL)
             return Result.failure(ApplicationError.validationError("password",
                     "The initial admin password must have at least %d characters".formatted(MIN_PASSWORD_ADMIN_INICIAL)));

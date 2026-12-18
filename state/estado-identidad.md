@@ -55,8 +55,8 @@ Reglas de negocio ancladas:
 ## Administrador inicial y CORS (2026-12-18, `bugfix/flujo-local-end-to-end`)
 
 - `SeedAdminInicialCommand` + `infrastructure/startup/AdminInicialStartup`: al arrancar, si no hay
-  ningún usuario, crea un ADMIN con `ADMIN_CORREO`/`ADMIN_PASSWORD` (mínimo 8 caracteres), sin
-  enviar correo. Si ya hay usuarios no hace nada; si falta `ADMIN_CORREO`, deja un `WARN`.
+  ningún ADMIN, crea un ADMIN con `ADMIN_CORREO`/`ADMIN_PASSWORD` (mínimo 8 caracteres), sin
+  enviar correo. Si ya hay un ADMIN no hace nada; si falta `ADMIN_CORREO`, deja un `WARN`.
 - `SecurityConfig` expone un `CorsConfigurationSource` con `app.cors.allowed-origins`, que antes
   estaba en la configuración pero no se usaba.
 - Tests: 2 casos nuevos en `UsuarioCommandServiceImplTest` (22 en el BC) y CORS + login del admin

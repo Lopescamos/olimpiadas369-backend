@@ -73,7 +73,7 @@ class UsuarioCommandServiceImplTest {
 
     @Test
     void elAdminInicialSeCreaConLaContrasenaIndicadaYSinEnviarCorreo() {
-        when(usuarioRepository.count()).thenReturn(0L);
+        when(usuarioRepository.existsByRol(Rol.ADMIN)).thenReturn(false);
         when(passwordHasher.hash("clave-segura")).thenReturn("hashed");
         when(usuarioRepository.save(any())).thenAnswer(inv -> {
             Usuario u = inv.getArgument(0);
@@ -90,8 +90,8 @@ class UsuarioCommandServiceImplTest {
     }
 
     @Test
-    void elAdminInicialNoSeCreaSiYaHayUsuariosOLaContrasenaEsCorta() {
-        when(usuarioRepository.count()).thenReturn(3L, 0L);
+    void elAdminInicialNoSeCreaSiYaHayUnAdminOLaContrasenaEsCorta() {
+        when(usuarioRepository.existsByRol(Rol.ADMIN)).thenReturn(true, false);
 
         assertTrue(service.handle(new SeedAdminInicialCommand("Admin", "admin@example.com", "clave-segura")).isFailure());
         assertTrue(service.handle(new SeedAdminInicialCommand("Admin", "admin@example.com", "corta")).isFailure());
