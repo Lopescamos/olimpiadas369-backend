@@ -7,3 +7,19 @@ services:
       - 'POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}'
     ports:
       - '${DB_PORT:-5432}:5432'
+
+  backend:
+    build: .
+    depends_on:
+      - postgres
+    env_file:
+      - .env
+    environment:
+      # DB_HOST/DB_PORT de .env son para conectarse desde el host (vía el puerto publicado);
+      # dentro de la red de compose el backend llega a Postgres por el nombre del servicio y
+      # su puerto interno, así que se pisan a propósito.
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - '${SERVER_PORT:-8080}:8080'
