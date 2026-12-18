@@ -17,6 +17,8 @@ migraciones reales, de la clave al Excel):
 - [x] ~~`procesar-imagen` daba 500: el `Registro` se guardaba sin `bloque_id`~~ (Visión).
 - [x] ~~No existía `/api/v1/claves`, así que no se podía abrir ningún bloque con clave~~ (Registro).
 - [x] ~~Guardar una clave dejaba sus detalles sin `clave_respuestas_id`~~ (Registro).
+- [x] ~~Docker Desktop mezclaba este proyecto con otro de carpeta `backend`~~ — `compose.yaml` fija
+  `name: olimpiadas369`.
 - [x] ~~No había datos de prueba~~ — `db/datos-prueba/R__datos_de_prueba.sql`, solo en el perfil
   `dev`. Si una migración futura cambia estas tablas, actualizarlo: en una BD nueva corre al final.
 - [x] ~~En una BD vacía no había forma de crear el primer ADMIN~~ (Identidad, `ADMIN_*` en `.env`).

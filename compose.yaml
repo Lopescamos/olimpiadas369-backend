@@ -1,3 +1,6 @@
+# Sin esto Compose usa el nombre de la carpeta (backend) y agrupa contenedores de otros proyectos.
+name: olimpiadas369
+
 services:
   postgres:
     image: 'postgres:latest'
