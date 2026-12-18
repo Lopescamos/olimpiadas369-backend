@@ -2,6 +2,8 @@ package com.olimpiadas369.backend.audit.infrastructure.persistence.jpa.entities;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -14,6 +16,6 @@ public class AuditoriaAccionPersistenceEntity {
     @Column(nullable = false, length = 60) private String accion;
     @Column(nullable = false, length = 40) private String entidad;
     private Long entidadId;
-    @Column(columnDefinition = "TEXT") private String detalleJson;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(columnDefinition = "jsonb") private String detalleJson;
     @Column(nullable = false) private Instant createdAt;
 }

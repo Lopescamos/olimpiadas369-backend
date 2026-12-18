@@ -59,6 +59,20 @@ Reglas de negocio ancladas (ver `CLAUDE.md` § "Reglas de negocio críticas"):
 - [ ] No hay liberación automática de una ficha "en revisión" tras ~15 min de inactividad —
   existe `TomarRegistroEnRevisionCommand` pero sin temporizador/scheduler detrás.
 
+## Bug encontrado y arreglado 2026-12-17 (validación de esquema contra Postgres real)
+
+Al levantar la app por primera vez contra Postgres real (no H2) para probar el swap de
+Cloudinary (`feature/storage-cloudinary`), Hibernate falló el arranque:
+`Schema validation: wrong column type encountered in column [estados_opciones_json] in table
+[respuesta_alumnos]; found [jsonb], but expecting [text]`. La migración `V4` crea la columna
+como `JSONB`, pero `RespuestaAlumnoPersistenceEntity.estadosOpcionesJson` tenía
+`@Column(columnDefinition = "TEXT")` — un mismatch real, invisible hasta ahora porque los
+tests corren contra H2 (`ddl-auto=create-drop` genera el esquema desde las entidades, nunca
+valida contra las migraciones reales). Arreglado agregando
+`@JdbcTypeCode(SqlTypes.JSON)` + `columnDefinition = "jsonb"` (mismo fix que en Audit, ver
+`state/estado-audit.md`). Verificado: tests H2 siguen verdes y el arranque contra Postgres
+real ya no falla.
+
 ## Handoff para el siguiente agente
 
 BC implementado end-to-end con tests, incluido el Caso A/B de corrección de clave. El
