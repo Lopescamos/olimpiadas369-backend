@@ -3,7 +3,7 @@
 **Estado global:** implementado (4 capas) en `feature/imagenes`, mergeado a `develop`
 (commit `10f4934`). Tests agregados en `feature/imagenes` (10 tests), mergeados a `develop`.
 Auditado 2026-11-20. **Swap de proveedor de storage 2026-12-17** (`feature/storage-cloudinary`,
-sin mergear todavía): ver sección "Swap Firebase → Cloudinary" más abajo.
+mergeado a `develop`): ver sección "Swap Firebase → Cloudinary" más abajo.
 
 ## Alcance
 
@@ -56,6 +56,9 @@ Responsabilidades:
 - [ ] No existe ningún job de limpieza/retención (política de "recién se limpian cuando han
   pasado al menos dos eventos posteriores", ADR-009) — ningún rastro en el código.
 
+- [ ] Subir una foto no avisa a Registro: `lotes.total_fotos_recibidas` y el estado del lote no
+  cambian.
+
 ## Swap Firebase → Cloudinary (2026-12-17)
 
 Motivo: Google cambió la política de Firebase Storage — ahora exige plan Blaze (tarjeta de
@@ -64,7 +67,7 @@ crédito registrada) para poder usarlo, incluso para quedarse dentro de la cuota
 Cloudinary sí tiene un tier gratis real (~25 créditos/mes) sin pedir tarjeta, así que encaja
 mejor con el objetivo "cero costo mensual fijo" que la propia ADR-006 usó para descartar S3.
 
-Qué se hizo (rama `feature/storage-cloudinary`, sin mergear):
+Qué se hizo (rama `feature/storage-cloudinary`, mergeada a `develop`):
 
 - `CloudinaryFileStorageService` + `CloudinarySettings` nuevos en
   `imagenes/infrastructure/filestorage/cloudinary/`, perfiles `dev`/`prod` (mismo puerto

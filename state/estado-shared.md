@@ -8,7 +8,7 @@ Paquete raíz final: `com.olimpiadas369.backend.shared` (debajo del paquete de
 
 ## Alcance
 
-Paquete raíz: `com.olimpiadas369.shared`.
+Paquete raíz: `com.olimpiadas369.backend.shared`.
 
 Nada de aquí es dominio de negocio. Es infraestructura común + primitivas DDD/Result.
 
@@ -20,7 +20,7 @@ Nada de aquí es dominio de negocio. Es infraestructura común + primitivas DDD/
 
 | Capa | Clase | Qué hace | Ajustes al portar |
 |---|---|---|---|
-| `domain/model/aggregates` | `AbstractDomainAggregateRoot<T>` | Base para todo aggregate root. Registro de domain events sin JPA/Spring. | Cambiar paquete a `com.olimpiadas369.shared.domain.model.aggregates`. Mantener cero anotaciones de framework. |
+| `domain/model/aggregates` | `AbstractDomainAggregateRoot<T>` | Base para todo aggregate root. Registro de domain events sin JPA/Spring. | Cambiar paquete a `com.olimpiadas369.backend.shared.domain.model.aggregates`. Mantener cero anotaciones de framework. |
 | `application/result` | `Result<T, E>` (sealed con `Success`/`Failure`) | Tipo de retorno para handlers: éxito o `ApplicationError`. Nunca excepciones de control de flujo. | Cambiar paquete. Ya usa `jspecify` — confirmar que esté en `pom.xml`. |
 | `application/result` | `ApplicationError` (record) | Error estructurado con `code`, `message`, `details` y factories (`notFound`, `validationError`, `businessRuleViolation`, `conflict`, `forbidden`, `unauthorized`, `unexpected`). | Cambiar paquete. |
 | `infrastructure/i18n/configuration` | `LocaleConfiguration` | `AcceptHeaderLocaleResolver` con español por defecto, inglés si el `Accept-Language` lo pide. | Cambiar paquete. Confirmar que el default español sigue siendo lo correcto para Olimpiadas 369 (sí — público peruano). |
@@ -38,26 +38,8 @@ Nada de aquí es dominio de negocio. Es infraestructura común + primitivas DDD/
 
 ## Pendientes propios
 
-- [ ] Crear `src/main/java/com/olimpiadas369/shared/` con la estructura por capa (`domain/`,
-  `application/`, `infrastructure/`, `interfaces/`).
-- [ ] Portar las 9 clases de `references/shared/` ajustando paquete.
-- [ ] Verificar/añadir dependencias en `pom.xml`:
-  - `org.jspecify:jspecify` (para `@NullMarked` / `@Nullable`).
-  - `org.projectlombok:lombok` (si se mantienen anotaciones `@Slf4j`; alternativa: reemplazar
-    por `LoggerFactory` manual y eliminar lombok).
-- [ ] Tests mínimos de `Result` (map, flatMap, mapError, recover, getOrElse) y de
-  `ApplicationError` (factories y `toCodeSegment`).
-- [ ] Mensaje bundle `messages.properties` / `messages_en.properties` si el
-  `GlobalExceptionHandler` o los resources los necesitan.
-
-## Decisiones abiertas que bloquean al módulo
-
-- **Lombok sí/no.** La referencia usa `@Slf4j` en `GlobalExceptionHandler`. Si se decide no
-  agregar Lombok, hay que sustituir por `LoggerFactory.getLogger(...)` al portar.
-- **Spring Security sí/no.** Los handlers de `AccessDeniedException` y
-  `AuthenticationException` en `GlobalExceptionHandler` dependen de Spring Security. Si
-  Identidad termina siendo JWT propio sin Spring Security, esos dos `@ExceptionHandler`
-  sobran. Ver ADR pendiente en `state/pendientes.md`.
+Ninguno. Las 9 clases, sus tests, las dependencias y los bundles i18n están en `develop`. Lombok y
+Spring Security se conservaron (ver handoff).
 
 ## Handoff para el siguiente agente
 

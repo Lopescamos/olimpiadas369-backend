@@ -39,8 +39,8 @@ Reglas de negocio ancladas (ver `CLAUDE.md` § "Reglas de negocio críticas"):
 - `application/`: command services por agregado; `ClaveRespuestasCommandServiceImpl` ya
   implementa de verdad `recalcularFichas()` (Caso A) y `sumarUnPuntoATodos()` (Caso B) — antes
   eran TODOs que devolvían 0.
-- `interfaces/rest/`: `SedesController`, `BloquesController`, `LotesController`,
-  `RegistrosController`.
+- `interfaces/rest/`: `SedesController`, `BloquesController`, `ClavesController`,
+  `LotesController`, `RegistrosController`.
 - **Tests (19, todos verdes):** `PuntajeCalculatorTest`, `NormalizadorTest`, `BloqueTest`
   (bloqueo desde selección, idempotencia), `RegistroTest` (los tres casos de
   `ajustarPorCorreccionClave` y `aplicarBonificacionPreguntaAnulada`),
@@ -58,6 +58,28 @@ Reglas de negocio ancladas (ver `CLAUDE.md` § "Reglas de negocio críticas"):
   `feature/calificacion-automatica-clave`.
 - [ ] No hay liberación automática de una ficha "en revisión" tras ~15 min de inactividad —
   existe `TomarRegistroEnRevisionCommand` pero sin temporizador/scheduler detrás.
+
+- [ ] **El Caso A sobre respuestas sin calificar da puntajes falsos** (`esCorrecta` en `null` se
+  trata como incorrecta y resta 1 a `incorrectas`). Se resuelve con la calificación automática.
+- [ ] `Lote.registrarFotoRecibida()` no lo llama nadie: el lote nunca pasa de `ABIERTO`.
+
+## Endpoints de claves (2026-12-18, `bugfix/flujo-local-end-to-end`)
+
+| Método | URL | Rol |
+|---|---|---|
+| GET | `/api/v1/claves?curso=&nivel=&grado=` | TUTOR, ADMIN |
+| POST | `/api/v1/claves` (exactamente 20 respuestas A-E; INICIAL se rechaza) | TUTOR, ADMIN |
+| PUT | `/api/v1/claves/{id}` (Caso A) | TUTOR, ADMIN |
+| POST | `/api/v1/claves/{id}/pregunta-invalida` (Caso B) | TUTOR, ADMIN |
+| GET | `/api/v1/claves/{id}/correcciones` | TUTOR, ADMIN |
+
+- Los detalles de la clave se guardaban sin `clave_respuestas_id` (`mappedBy` apuntaba a un `Long`,
+  no a una relación). Ahora la relación usa `@JoinColumn`.
+- La opción anterior de una corrección sale de la clave guardada, no del cliente. Corregir una
+  pregunta inexistente da 404. Quedan registrados `creado_por_id` y `aplicado_por_id`.
+- La corrección es transaccional: no puede quedar a medias entre la clave y las fichas.
+- `RegistroContextFacade.fetchBloqueIdByLoteId` (nuevo) lo usa Visión.
+- Cubierto por `FlujoCompletoPostgresTest`.
 
 ## Bug encontrado y arreglado 2026-12-17 (validación de esquema contra Postgres real)
 
