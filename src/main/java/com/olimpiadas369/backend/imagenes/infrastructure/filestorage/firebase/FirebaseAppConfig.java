@@ -12,9 +12,16 @@ import org.springframework.context.annotation.Profile;
 import java.io.ByteArrayInputStream;
 import java.util.Base64;
 
+/**
+ * Dormido desde el swap a Cloudinary (ver state/estado-imagenes.md) - no se borra porque
+ * ADR-006 sigue "Aceptada" y su reemplazo definitivo es una decision humana, no de este commit.
+ * Perfil "firebase-legacy" nunca se activa solo: para revivirlo hay que agregarlo a
+ * SPRING_PROFILES_ACTIVE explicitamente y volver a poner "dev"/"prod" en CloudinaryFileStorageService
+ * a un profile que no choque (dos @Service del mismo puerto activos a la vez rompen el arranque).
+ */
 @Configuration
 @EnableConfigurationProperties(FirebaseSettings.class)
-@Profile({"dev", "prod"})
+@Profile("firebase-legacy")
 public class FirebaseAppConfig {
 
     private final FirebaseSettings settings;

@@ -1,6 +1,9 @@
 # ADR-006: Postgres en Supabase (no en Render) + Imágenes en Firebase Storage
 
-- Estado: Aceptada
+- Estado: Aceptada (la parte de imágenes en Firebase Storage quedó **superada por ADR-010**
+  el 2026-12-17 — Firebase Storage pasó a exigir plan Blaze con tarjeta registrada, lo que
+  contradice el objetivo "cero costo mensual fijo" de esta misma ADR. La parte de Postgres en
+  Supabase sigue vigente sin cambios.)
 - Fecha: 2026-10-31
 
 ## Contexto
