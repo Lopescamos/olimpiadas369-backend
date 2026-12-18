@@ -76,7 +76,8 @@ Requisitos: Docker y, para la opción B, Java 21.
 
 1. Copia `.env.example` a `.env` (nunca commiteado) y rellena los valores. Para poder entrar la
    primera vez define `ADMIN_CORREO` y `ADMIN_PASSWORD` (mínimo 8 caracteres): si la BD no tiene
-   ningún usuario, al arrancar se crea ese administrador.
+   ningún usuario, al arrancar se crea ese administrador. Las `CLOUDINARY_*` son obligatorias para
+   subir y procesar fotos.
 2. Deja `VISION_API_KEY` vacía mientras la censura no esté calibrada: así no se llama a Gemini y
    cada ficha se crea sin datos extraídos.
 3. Levanta el sistema con **una** de estas opciones (las dos usan el mismo puerto):
