@@ -7,19 +7,30 @@ services:
       - 'POSTGRES_PASSWORD=${DB_PASSWORD:-postgres}'
     ports:
       - '${DB_PORT:-5432}:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   backend:
+    # Detrás de un perfil para que `./mvnw spring-boot:run` (que levanta este compose solo) no
+    # arranque un segundo backend en el mismo puerto.
+    profiles: ['app']
     build: .
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     env_file:
       - .env
     environment:
       # DB_HOST/DB_PORT de .env son para conectarse desde el host (vía el puerto publicado);
       # dentro de la red de compose el backend llega a Postgres por el nombre del servicio y
-      # su puerto interno, así que se pisan a propósito.
+      # su puerto interno, así que se pisan a propósito. SERVER_PORT igual: solo cambia el puerto
+      # publicado en el host.
       SPRING_PROFILES_ACTIVE: dev
       DB_HOST: postgres
       DB_PORT: 5432
+      SERVER_PORT: 8080
     ports:
       - '${SERVER_PORT:-8080}:8080'

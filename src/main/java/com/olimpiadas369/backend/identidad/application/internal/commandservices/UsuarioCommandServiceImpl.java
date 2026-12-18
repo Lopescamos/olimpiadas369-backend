@@ -6,6 +6,7 @@ import com.olimpiadas369.backend.identidad.application.internal.outboundservices
 import com.olimpiadas369.backend.identidad.domain.model.aggregates.Usuario;
 import com.olimpiadas369.backend.identidad.domain.model.aggregates.UsuarioSede;
 import com.olimpiadas369.backend.identidad.domain.model.commands.*;
+import com.olimpiadas369.backend.identidad.domain.model.valueobjects.Rol;
 import com.olimpiadas369.backend.identidad.domain.repositories.UsuarioRepository;
 import com.olimpiadas369.backend.identidad.domain.repositories.UsuarioSedeRepository;
 import com.olimpiadas369.backend.identidad.domain.services.PasswordHasher;
@@ -16,6 +17,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class UsuarioCommandServiceImpl implements UsuarioCommandService {
+
+    private static final int MIN_PASSWORD_ADMIN_INICIAL = 8;
 
     private final UsuarioRepository usuarioRepository;
     private final UsuarioSedeRepository usuarioSedeRepository;
@@ -54,6 +57,22 @@ public class UsuarioCommandServiceImpl implements UsuarioCommandService {
             return Result.success(saved.getId());
         } catch (Exception e) {
             return Result.failure(ApplicationError.unexpected("create-usuario", e.getMessage()));
+        }
+    }
+
+    @Override
+    public Result<Long, ApplicationError> handle(SeedAdminInicialCommand command) {
+        if (usuarioRepository.count() > 0)
+            return Result.failure(ApplicationError.conflict("Usuario", "The initial admin can only be created when there are no users"));
+        if (command.password() == null || command.password().length() < MIN_PASSWORD_ADMIN_INICIAL)
+            return Result.failure(ApplicationError.validationError("password",
+                    "The initial admin password must have at least %d characters".formatted(MIN_PASSWORD_ADMIN_INICIAL)));
+        try {
+            var datos = new CreateUsuarioCommand(command.nombreCompleto(), command.correo(), Rol.ADMIN);
+            Usuario admin = new Usuario(datos, passwordHasher.hash(command.password()));
+            return Result.success(usuarioRepository.save(admin).getId());
+        } catch (Exception e) {
+            return Result.failure(ApplicationError.unexpected("seed-admin-inicial", e.getMessage()));
         }
     }
 

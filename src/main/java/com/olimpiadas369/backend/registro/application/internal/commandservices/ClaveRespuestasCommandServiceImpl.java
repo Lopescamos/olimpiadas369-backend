@@ -8,14 +8,18 @@ import com.olimpiadas369.backend.registro.domain.model.aggregates.Registro;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.RespuestaAlumno;
 import com.olimpiadas369.backend.registro.domain.model.commands.AplicarClaveCorreccionCommand;
 import com.olimpiadas369.backend.registro.domain.model.commands.CreateClaveRespuestasCommand;
+import com.olimpiadas369.backend.registro.domain.model.valueobjects.Nivel;
 import com.olimpiadas369.backend.registro.domain.model.valueobjects.TipoCorreccionClave;
 import com.olimpiadas369.backend.registro.domain.repositories.*;
 import com.olimpiadas369.backend.shared.application.result.ApplicationError;
 import com.olimpiadas369.backend.shared.application.result.Result;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class ClaveRespuestasCommandServiceImpl implements ClaveRespuestasCommandService {
+
+    private static final int TOTAL_PREGUNTAS = 20;
 
     private final ClaveRespuestasRepository claves;
     private final ClaveCorreccionRepository correcciones;
@@ -35,28 +39,37 @@ public class ClaveRespuestasCommandServiceImpl implements ClaveRespuestasCommand
 
     @Override
     public Result<Long, ApplicationError> handle(CreateClaveRespuestasCommand c) {
+        if (c.nivel() == Nivel.INICIAL)
+            return Result.failure(ApplicationError.businessRuleViolation("ClaveRespuestas", "Nivel INICIAL has no answer key"));
+        long preguntasValidas = c.detalles().stream().map(d -> d.getNumeroPregunta())
+                .filter(n -> n >= 1 && n <= TOTAL_PREGUNTAS).distinct().count();
+        if (c.detalles().size() != TOTAL_PREGUNTAS || preguntasValidas != TOTAL_PREGUNTAS)
+            return Result.failure(ApplicationError.validationError("detalles",
+                    "The answer key must have exactly one answer for each question from 1 to " + TOTAL_PREGUNTAS));
         if (claves.existsByScope(c.curso(), c.nivel(), c.grado()))
             return Result.failure(ApplicationError.conflict("ClaveRespuestas",
                     "An answer key already exists for scope (curso=%s, nivel=%s, grado=%s)".formatted(c.curso(), c.nivel(), c.grado())));
-        try { return Result.success(claves.save(new ClaveRespuestas(c, null)).getId()); }
+        try { return Result.success(claves.save(new ClaveRespuestas(c)).getId()); }
         catch (Exception e) { return Result.failure(ApplicationError.unexpected("create-clave-respuestas", e.getMessage())); }
     }
 
-    @Override
+    @Override @Transactional
     public Result<Long, ApplicationError> handle(AplicarClaveCorreccionCommand c) {
         var clave = claves.findById(c.claveRespuestasId());
         if (clave.isEmpty()) return Result.failure(ApplicationError.notFound("ClaveRespuestas", c.claveRespuestasId().toString()));
 
+        ClaveRespuestas cr = clave.get();
+        var detalle = cr.getDetalles().stream()
+                .filter(d -> d.getNumeroPregunta().equals(c.numeroPregunta()))
+                .findFirst();
+        if (detalle.isEmpty()) return Result.failure(ApplicationError.notFound("Pregunta", c.numeroPregunta().toString()));
+
         try {
-            ClaveCorreccion correccion = new ClaveCorreccion(c, null);
-            ClaveRespuestas cr = clave.get();
+            ClaveCorreccion correccion = new ClaveCorreccion(c, detalle.get().getOpcionCorrecta());
 
             if (c.tipo() == TipoCorreccionClave.ERROR_REGISTRO) {
                 // Caso A: corregir opción + recalcular fichas confirmadas
-                cr.getDetalles().stream()
-                        .filter(d -> d.getNumeroPregunta().equals(c.numeroPregunta()))
-                        .findFirst()
-                        .ifPresent(d -> d.setOpcionCorrecta(c.opcionNueva()));
+                detalle.get().setOpcionCorrecta(c.opcionNueva());
                 cr.bumpVersion();
                 claves.save(cr);
                 int recalculadas = recalcularFichas(cr, c);

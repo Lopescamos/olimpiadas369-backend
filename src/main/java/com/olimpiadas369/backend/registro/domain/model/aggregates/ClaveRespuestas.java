@@ -29,11 +29,11 @@ public class ClaveRespuestas extends AbstractDomainAggregateRoot<ClaveRespuestas
 
     public ClaveRespuestas() { this.version = 1; }
 
-    public ClaveRespuestas(CreateClaveRespuestasCommand c, Long creadoPorId) {
+    public ClaveRespuestas(CreateClaveRespuestasCommand c) {
         this.curso = c.curso();
         this.nivel = c.nivel();
         this.grado = c.grado();
-        this.creadoPorId = creadoPorId;
+        this.creadoPorId = c.usuarioId();
         this.version = 1;
         this.detalles = new ArrayList<>(c.detalles());
     }

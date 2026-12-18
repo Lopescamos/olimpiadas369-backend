@@ -4,6 +4,8 @@ package com.olimpiadas369.backend.registro.interfaces.acl;
 public interface RegistroContextFacade {
     /** 0L si no existe. */
     long fetchLoteIdIfExists(Long loteId);
+    /** 0L si el lote no existe. */
+    long fetchBloqueIdByLoteId(Long loteId);
     /** 0L si no existe o no está confirmado. */
     long fetchBloqueIdFromRegistroConfirmado(Long registroId);
     boolean loteExiste(Long loteId);

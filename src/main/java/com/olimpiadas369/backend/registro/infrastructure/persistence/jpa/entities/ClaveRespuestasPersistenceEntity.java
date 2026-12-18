@@ -19,6 +19,7 @@ public class ClaveRespuestasPersistenceEntity extends AuditableAbstractPersisten
     private Long creadoPorId;
     @Column(nullable = false) private Integer version;
 
-    @OneToMany(mappedBy = "claveRespuestasId", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+    @JoinColumn(name = "clave_respuestas_id", nullable = false, updatable = false)
     private List<ClaveRespuestaDetallePersistenceEntity> detalles = new ArrayList<>();
 }

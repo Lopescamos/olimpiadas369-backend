@@ -15,13 +15,15 @@ public class RegistroQueryServiceImpl implements RegistroQueryService {
     private final SedeRepository sedes;
     private final BloqueRepository bloques;
     private final ClaveRespuestasRepository claves;
+    private final ClaveCorreccionRepository correcciones;
     private final LoteRepository lotes;
     private final RegistroRepository registros;
 
     public RegistroQueryServiceImpl(SedeRepository sedes, BloqueRepository bloques,
-                                    ClaveRespuestasRepository claves, LoteRepository lotes,
+                                    ClaveRespuestasRepository claves, ClaveCorreccionRepository correcciones,
+                                    LoteRepository lotes,
                                     RegistroRepository registros) {
-        this.sedes = sedes; this.bloques = bloques; this.claves = claves;
+        this.sedes = sedes; this.bloques = bloques; this.claves = claves; this.correcciones = correcciones;
         this.lotes = lotes; this.registros = registros;
     }
 
@@ -30,6 +32,7 @@ public class RegistroQueryServiceImpl implements RegistroQueryService {
     @Override public Optional<Bloque> handle(GetBloqueByIdQuery q) { return bloques.findById(q.bloqueId()); }
     @Override public List<Bloque> handle(GetBloquesBySedeQuery q) { return bloques.findBySedeId(q.sedeId()); }
     @Override public Optional<ClaveRespuestas> handle(GetClaveRespuestasByScopeQuery q) { return claves.findByScope(q.curso(), q.nivel(), q.grado()); }
+    @Override public List<ClaveCorreccion> handle(GetCorreccionesByClaveQuery q) { return correcciones.findByClaveRespuestasId(q.claveRespuestasId()); }
     @Override public Optional<Lote> handle(GetLoteByIdQuery q) { return lotes.findById(q.loteId()); }
     @Override public Optional<Registro> handle(GetRegistroByIdQuery q) { return registros.findById(q.registroId()); }
     @Override public List<Registro> handle(GetRegistrosConfirmadosByBloqueQuery q) { return registros.findConfirmadosByBloqueId(q.bloqueId()); }

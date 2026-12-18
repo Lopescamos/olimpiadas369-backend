@@ -21,14 +21,14 @@ public class ClaveCorreccion extends AbstractDomainAggregateRoot<ClaveCorreccion
 
     public ClaveCorreccion() { this.fichasRecalculadas = 0; }
 
-    public ClaveCorreccion(AplicarClaveCorreccionCommand c, Long aplicadoPorId) {
+    public ClaveCorreccion(AplicarClaveCorreccionCommand c, String opcionAnterior) {
         this.claveRespuestasId = c.claveRespuestasId();
         this.tipo = c.tipo();
         this.numeroPregunta = c.numeroPregunta();
-        this.opcionAnterior = c.opcionAnterior();
+        this.opcionAnterior = opcionAnterior;
         this.opcionNueva = c.opcionNueva();
         this.motivo = c.motivo();
-        this.aplicadoPorId = aplicadoPorId;
+        this.aplicadoPorId = c.usuarioId();
         this.fichasRecalculadas = 0;
     }
 
