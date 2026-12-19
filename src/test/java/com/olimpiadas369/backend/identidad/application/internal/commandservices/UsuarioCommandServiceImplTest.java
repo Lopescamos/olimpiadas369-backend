@@ -72,6 +72,34 @@ class UsuarioCommandServiceImplTest {
     }
 
     @Test
+    void elAdminInicialSeCreaConLaContrasenaIndicadaYSinEnviarCorreo() {
+        when(usuarioRepository.existsByRol(Rol.ADMIN)).thenReturn(false);
+        when(passwordHasher.hash("clave-segura")).thenReturn("hashed");
+        when(usuarioRepository.save(any())).thenAnswer(inv -> {
+            Usuario u = inv.getArgument(0);
+            assertEquals(Rol.ADMIN, u.getRol());
+            assertEquals("hashed", u.getPasswordHash());
+            u.setId(1L);
+            return u;
+        });
+
+        var result = service.handle(new SeedAdminInicialCommand("Admin", "admin@example.com", "clave-segura"));
+
+        assertTrue(result.isSuccess());
+        verify(mailSender, never()).send(any());
+    }
+
+    @Test
+    void elAdminInicialNoSeCreaSiYaHayUnAdminOLaContrasenaEsCorta() {
+        when(usuarioRepository.existsByRol(Rol.ADMIN)).thenReturn(true, false);
+
+        assertTrue(service.handle(new SeedAdminInicialCommand("Admin", "admin@example.com", "clave-segura")).isFailure());
+        assertTrue(service.handle(new SeedAdminInicialCommand("Admin", "admin@example.com", "corta")).isFailure());
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
     void deactivateFallaSiElUsuarioNoExiste() {
         when(usuarioRepository.findById(99L)).thenReturn(Optional.empty());
 

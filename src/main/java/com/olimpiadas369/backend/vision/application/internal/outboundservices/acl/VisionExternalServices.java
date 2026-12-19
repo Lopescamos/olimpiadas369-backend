@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 
-/** Wrappers hacia Imágenes (lectura de signed URL) y Registro (confirmar lote existe). */
+/** Wrappers hacia Imágenes (lectura de signed URL) y Registro (bloque del lote). */
 @Service
 public class VisionExternalServices {
 
@@ -19,6 +19,10 @@ public class VisionExternalServices {
 
     public Optional<String> fetchSignedUrlCensurada(Long imagenId) {
         return Optional.ofNullable(imagenes.fetchSignedUrlCensurada(imagenId));
+    }
+    public Optional<Long> fetchBloqueIdDelLote(Long loteId) {
+        long id = registro.fetchBloqueIdByLoteId(loteId);
+        return id == 0L ? Optional.empty() : Optional.of(id);
     }
     public boolean registroExiste(Long registroId) { return registro.registroExiste(registroId); }
 }

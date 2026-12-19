@@ -1,6 +1,7 @@
 package com.olimpiadas369.backend.registro.application.queryservices;
 
 import com.olimpiadas369.backend.registro.domain.model.aggregates.Bloque;
+import com.olimpiadas369.backend.registro.domain.model.aggregates.ClaveCorreccion;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.ClaveRespuestas;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.Lote;
 import com.olimpiadas369.backend.registro.domain.model.aggregates.Registro;
@@ -16,6 +17,7 @@ public interface RegistroQueryService {
     Optional<Bloque> handle(GetBloqueByIdQuery q);
     List<Bloque> handle(GetBloquesBySedeQuery q);
     Optional<ClaveRespuestas> handle(GetClaveRespuestasByScopeQuery q);
+    List<ClaveCorreccion> handle(GetCorreccionesByClaveQuery q);
     Optional<Lote> handle(GetLoteByIdQuery q);
     Optional<Registro> handle(GetRegistroByIdQuery q);
     List<Registro> handle(GetRegistrosConfirmadosByBloqueQuery q);

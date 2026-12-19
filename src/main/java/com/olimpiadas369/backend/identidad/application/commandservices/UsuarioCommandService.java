@@ -7,6 +7,7 @@ import com.olimpiadas369.backend.shared.application.result.Result;
 
 public interface UsuarioCommandService {
     Result<Long, ApplicationError> handle(CreateUsuarioCommand command);
+    Result<Long, ApplicationError> handle(SeedAdminInicialCommand command);
     Result<Long, ApplicationError> handle(UpdateUsuarioCommand command);
     Result<Long, ApplicationError> handle(DeactivateUsuarioCommand command);
     Result<Long, ApplicationError> handle(ReactivateUsuarioCommand command);

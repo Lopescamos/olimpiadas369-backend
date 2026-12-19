@@ -6,6 +6,6 @@ public record AplicarClaveCorreccionCommand(
         Long claveRespuestasId,
         TipoCorreccionClave tipo,
         Short numeroPregunta,
-        String opcionAnterior,
         String opcionNueva,
-        String motivo) {}
+        String motivo,
+        Long usuarioId) {}

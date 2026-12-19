@@ -47,8 +47,8 @@ class ClaveRespuestasCommandServiceImplTest {
 
     private ClaveRespuestas claveConPregunta1EnA() {
         var detalle = new ClaveRespuestaDetalle((short) 1, "A");
-        var command = new CreateClaveRespuestasCommand(Curso.MATEMATICA, Nivel.PRIMARIA, Grado.TERCERO, List.of(detalle));
-        ClaveRespuestas cr = new ClaveRespuestas(command, null);
+        var command = new CreateClaveRespuestasCommand(Curso.MATEMATICA, Nivel.PRIMARIA, Grado.TERCERO, List.of(detalle), null);
+        ClaveRespuestas cr = new ClaveRespuestas(command);
         cr.setId(1L);
         return cr;
     }
@@ -80,7 +80,7 @@ class ClaveRespuestasCommandServiceImplTest {
         when(registros.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var command = new AplicarClaveCorreccionCommand(1L, TipoCorreccionClave.ERROR_REGISTRO,
-                (short) 1, "A", "B", "el autor de la clave se equivocó");
+                (short) 1, "B", "el autor de la clave se equivocó", 9L);
 
         var result = service.handle(command);
 
@@ -111,7 +111,7 @@ class ClaveRespuestasCommandServiceImplTest {
         when(respuestas.findByRegistroId(100L)).thenReturn(List.of(respuestaEnBlanco));
 
         var command = new AplicarClaveCorreccionCommand(1L, TipoCorreccionClave.ERROR_REGISTRO,
-                (short) 1, "A", "B", "motivo");
+                (short) 1, "B", "motivo", 9L);
 
         var result = service.handle(command);
 
@@ -134,7 +134,7 @@ class ClaveRespuestasCommandServiceImplTest {
         when(registros.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var command = new AplicarClaveCorreccionCommand(1L, TipoCorreccionClave.PREGUNTA_MAL_PLANTEADA,
-                (short) 1, "A", null, "pregunta ambigua");
+                (short) 1, null, "pregunta ambigua", 9L);
 
         var result = service.handle(command);
 

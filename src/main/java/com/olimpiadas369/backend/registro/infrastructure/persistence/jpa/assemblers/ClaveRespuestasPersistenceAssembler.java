@@ -33,7 +33,6 @@ public final class ClaveRespuestasPersistenceAssembler {
                 c.getDetalles().stream().map(d -> {
                     ClaveRespuestaDetallePersistenceEntity de = new ClaveRespuestaDetallePersistenceEntity();
                     if (d.getId() != null) de.setId(d.getId());
-                    if (c.getId() != null) de.setClaveRespuestasId(c.getId());
                     de.setNumeroPregunta(d.getNumeroPregunta()); de.setOpcionCorrecta(d.getOpcionCorrecta());
                     return de;
                 }).toList();

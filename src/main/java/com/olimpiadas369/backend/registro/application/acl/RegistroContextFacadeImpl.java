@@ -18,6 +18,9 @@ public class RegistroContextFacadeImpl implements RegistroContextFacade {
     @Override public long fetchLoteIdIfExists(Long id) {
         return lotes.findById(id).map(l -> l.getId()).orElse(0L);
     }
+    @Override public long fetchBloqueIdByLoteId(Long loteId) {
+        return lotes.findById(loteId).map(l -> l.getBloqueId()).orElse(0L);
+    }
     @Override public long fetchBloqueIdFromRegistroConfirmado(Long id) {
         return registros.findById(id).filter(r -> r.estaConfirmado()).map(r -> r.getBloqueId()).orElse(0L);
     }

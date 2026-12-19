@@ -49,6 +49,19 @@ Reglas de negocio ancladas:
   `docs/` (los agentes no lo tocan por regla de `CLAUDE.md`), así que este ítem lo escribe el
   responsable humano del proyecto, no un agente.
 
+- [ ] Sin token la API responde 403 en vez del 401 que pide `docs/contrato-api.md` (no hay
+  `AuthenticationEntryPoint` configurado).
+
+## Administrador inicial y CORS (2026-12-18, `bugfix/flujo-local-end-to-end`)
+
+- `SeedAdminInicialCommand` + `infrastructure/startup/AdminInicialStartup`: al arrancar, si no hay
+  ningún ADMIN, crea un ADMIN con `ADMIN_CORREO`/`ADMIN_PASSWORD` (mínimo 8 caracteres), sin
+  enviar correo. Si ya hay un ADMIN no hace nada; si falta `ADMIN_CORREO`, deja un `WARN`.
+- `SecurityConfig` expone un `CorsConfigurationSource` con `app.cors.allowed-origins`, que antes
+  estaba en la configuración pero no se usaba.
+- Tests: 2 casos nuevos en `UsuarioCommandServiceImplTest` (22 en el BC) y CORS + login del admin
+  en `FlujoCompletoPostgresTest`.
+
 ## Decisiones abiertas que bloquean al BC
 
 Ninguna. La decisión JWT ya está tomada en la práctica; solo falta el ADR retroactivo (ítem
@@ -56,4 +69,5 @@ de arriba, fuera del alcance de un agente).
 
 ## Handoff para el siguiente agente
 
-BC implementado end-to-end con tests. Solo falta el ADR retroactivo (humano, no agente).
+BC implementado end-to-end con tests. Faltan el ADR retroactivo (humano, no agente) y el
+401 sin token.

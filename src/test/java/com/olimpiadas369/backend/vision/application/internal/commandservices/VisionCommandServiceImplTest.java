@@ -71,6 +71,7 @@ class VisionCommandServiceImplTest {
         Imagen img = new Imagen(7L, 1, "path", 10L, "hash");
         when(imagenQueries.handle(any(GetImagenByIdQuery.class))).thenReturn(Optional.of(img));
         when(external.fetchSignedUrlCensurada(1L)).thenReturn(Optional.of("https://signed-url"));
+        when(external.fetchBloqueIdDelLote(7L)).thenReturn(Optional.of(70L));
 
         var vr = new VisionResult("Ana", "Pérez", "Colegio X", "10:30", BigDecimal.valueOf(0.9),
                 List.of(new VisionResult.RespuestaExtraida((short) 1, "B", "{}")));
@@ -90,6 +91,7 @@ class VisionCommandServiceImplTest {
         ArgumentCaptor<Registro> registroCaptor = ArgumentCaptor.forClass(Registro.class);
         verify(registros).save(registroCaptor.capture());
         assertEquals(7L, registroCaptor.getValue().getLoteId());
+        assertEquals(70L, registroCaptor.getValue().getBloqueId());
         assertEquals("Ana", registroCaptor.getValue().getNombre());
 
         ArgumentCaptor<List<RespuestaAlumno>> respuestasCaptor = ArgumentCaptor.forClass(List.class);

@@ -5,4 +5,4 @@ import com.olimpiadas369.backend.registro.domain.model.valueobjects.*;
 
 import java.util.List;
 
-public record CreateClaveRespuestasCommand(Curso curso, Nivel nivel, Grado grado, List<ClaveRespuestaDetalle> detalles) {}
+public record CreateClaveRespuestasCommand(Curso curso, Nivel nivel, Grado grado, List<ClaveRespuestaDetalle> detalles, Long usuarioId) {}

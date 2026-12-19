@@ -47,9 +47,13 @@ public class VisionCommandServiceImpl implements VisionCommandService {
         if (signedUrl.isEmpty())
             return Result.failure(ApplicationError.businessRuleViolation("Imagen", "No censored image available for id " + c.imagenId()));
 
+        Long loteId = img.get().getLoteId();
+        var bloqueId = external.fetchBloqueIdDelLote(loteId);
+        if (bloqueId.isEmpty()) return Result.failure(ApplicationError.notFound("Lote", String.valueOf(loteId)));
+
         try {
             VisionResult vr = provider.extraerDesdeUrl(signedUrl.get());
-            Registro r = crearRegistroDesde(vr, img.get().getLoteId(), c.imagenId());
+            Registro r = crearRegistroDesde(vr, loteId, bloqueId.get(), c.imagenId());
             Registro saved = registros.save(r);
             persistirRespuestas(saved.getId(), vr);
             return Result.success(saved.getId());
@@ -65,11 +69,11 @@ public class VisionCommandServiceImpl implements VisionCommandService {
         return handle(new ProcesarImagenCommand(r.get().getImagenId()));
     }
 
-    private Registro crearRegistroDesde(VisionResult vr, Long loteId, Long imagenId) {
+    private Registro crearRegistroDesde(VisionResult vr, Long loteId, Long bloqueId, Long imagenId) {
         Registro r = new Registro();
         r.setLoteId(loteId);
+        r.setBloqueId(bloqueId);
         r.setImagenId(imagenId);
-        // bloqueId lo asigna el flujo que agrupa fichas por scope — por ahora se setea a nivel de uso.
         r.setNombre(vr.nombre());
         r.setApellidos(vr.apellidos());
         r.setColegioTextoExtraido(vr.colegioTexto());
